@@ -154,6 +154,7 @@ def test_the_picker_offers_the_skills_library_in_its_order_then_add_new():
     assert offered == [(vendor, model) for vendor, model, _path in library] + [None]
     assert offered[0] == ("Audiotec-Fischer", "Helix DSP Ultra S")
     assert ("Mosconi", "PICO 6/8-2 DSP") in offered, offered
+    assert ("JL Audio", "VX700/5") in offered, "the method's v3.3.4 profile, with no TCC code (#278)"
     assert any(entry and entry[0] == "Musway" and entry[1].startswith("M6V4") for entry in offered), offered
     assert offered[-1] is None
     assert dlg._profile_combo.itemText(len(offered) - 1) == npd.i18n.t("npAddNew")

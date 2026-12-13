@@ -12,7 +12,10 @@ the file and runs `state/apply.py <project> compare-file <version> FILE --json` 
 
 The answer is shown as the method gives it: the rows of a comparison, sound first and each category
 apart, an `unknown` never as a match; or the refusal — the journal's (exit 1), the file's (exit 2),
-a file that changed while it was read (exit 3), which is never a result. The method's warning is
+a file that changed while it was read (exit 3), which is never a result. A file that holds several
+presets (a JL Audio `.vx5proj`, hub #352) is refused with exit 4 and the names of its presets: TCC
+asks the person which one (`ask_file_preset`), never guesses, and compares again with
+`--file-preset NAME`; a save from that comparison banks the same preset of the file. The method's warning is
 on every answer, in Ukrainian where the method gives one (`warning_uk`) and the window speaks it,
 and a model the method was not checked on says so above the table.
 
@@ -21,7 +24,7 @@ dialog offers «Зберегти як нову версію» (#273): `state/app
 --preset P` (`dsp_file.propose`) in a worker, under the method's writer lock, on the same file and
 preset as the comparison. The method banks the version and names what it kept, did not take and
 took short; TCC shows its text as printed and re-reads the window as after any write of the
-method's. A refusal (exits 1-3) and a journal held by another writer (75) bank nothing and are said
+method's. A refusal (exits 1-4) and a journal held by another writer (75) bank nothing and are said
 in the method's words. One read is banked once: the button is not offered again after an answer,
 and a file or a version on screen that moved since the comparison is not banked at all.
 
@@ -37,7 +40,7 @@ from typing import Optional
 
 from PySide6.QtCore import QObject, QThread, Qt, QTimer, Signal, Slot
 from PySide6.QtWidgets import (
-    QDialog, QFileDialog, QHBoxLayout, QHeaderView, QLabel, QPlainTextEdit, QPushButton, QSizePolicy, QTableWidget,
+    QDialog, QFileDialog, QHBoxLayout, QInputDialog, QHeaderView, QLabel, QPlainTextEdit, QPushButton, QSizePolicy, QTableWidget,
     QTableWidgetItem, QVBoxLayout, QWidget,
 )
 
@@ -62,9 +65,10 @@ class _CompareWorker(QThread):
 
     result = Signal(object)  # dsp_file.Answer
 
-    def __init__(self, project_dir, version: str, file_path: str, preset: Optional[str]) -> None:
+    def __init__(self, project_dir, version: str, file_path: str, preset: Optional[str],
+                 file_preset: Optional[str] = None) -> None:
         super().__init__()
-        self._args = (project_dir, version, file_path, preset)
+        self._args = (project_dir, version, file_path, preset, file_preset)
         qt_shutdown.watch(self)
 
     def run(self) -> None:
@@ -81,9 +85,10 @@ class _ProposeWorker(QThread):
 
     result = Signal(object)  # dsp_file.Saved
 
-    def __init__(self, project_dir, file_path: str, preset: Optional[str]) -> None:
+    def __init__(self, project_dir, file_path: str, preset: Optional[str],
+                 file_preset: Optional[str] = None) -> None:
         super().__init__()
-        self._args = (project_dir, file_path, preset)
+        self._args = (project_dir, file_path, preset, file_preset)
         qt_shutdown.watch(self)
 
     def run(self) -> None:
@@ -93,6 +98,18 @@ class _ProposeWorker(QThread):
             app_log.logger().exception("propose --from-file could not run")
             saved = dsp_file.Saved("failed", None, message=f"{type(exc).__name__}: {exc}")
         self.result.emit(saved)
+
+
+def ask_file_preset(parent, file_name: str, names) -> Optional[str]:
+    """Which of the file's presets to read, asked of the person: the names as the method listed them,
+    in its order, none chosen for them beforehand (the Arbiter: always asked, never guessed). None
+    when the question is cancelled — then nothing more is run."""
+    names = [str(name) for name in names]
+    if not names:
+        return None
+    chosen, ok = QInputDialog.getItem(parent, i18n.t("dspFileCheckFilePresetTitle").format(file=file_name or "?"),
+                                      i18n.t("dspFileCheckFilePresetAsk"), names, 0, False)
+    return chosen if ok and chosen in names else None
 
 
 def _globs(pattern: str) -> str:
@@ -144,6 +161,8 @@ def refusal_sentence(answer: dsp_file.Answer) -> str:
         return i18n.t("dspFileCheckRefusedChanged").format(message=message)
     if answer.code == dsp_file.EXIT_JOURNAL:
         return i18n.t("dspFileCheckRefusedJournal").format(message=message)
+    if answer.code == dsp_file.EXIT_FILE_PRESET:
+        return i18n.t("dspFileCheckRefusedFilePreset").format(message=message)
     return i18n.t("dspFileCheckRefusedFile").format(kind=answer.error_kind or "?", message=message)
 
 
@@ -195,6 +214,8 @@ class CompareDialog(QDialog):
         said = [i18n.t("dspFileCheckFileLine").format(md5=answer.md5)] if answer.md5 else []
         if answer.saved:
             said.append(i18n.t("dspFileCheckSavedLine").format(saved=answer.saved))
+        if answer.file_preset:
+            said.append(i18n.t("dspFileCheckFilePresetLine").format(name=answer.file_preset))
         if answer.device:
             said.append(i18n.t("dspFileCheckDeviceLine").format(device=answer.device))
         self.meta_label = self._label(" · ".join(said), layout)
@@ -364,6 +385,8 @@ class FileCheck(QObject):
         self._asked_project: Optional[Path] = None
         self._asked_path = ""
         self._asked_preset: Optional[str] = None
+        #: The file's own preset the comparison read, for a file that holds several (hub #352).
+        self._asked_file_preset: Optional[str] = None
         self._asked_reader: Optional[dsp_file.Reader] = None
         #: The save's worker, held as the comparison's is; `_saving` from its start to its answer,
         #: and the dialog that asked, which the answer goes to.
@@ -445,7 +468,7 @@ class FileCheck(QObject):
         if path:
             self.start(path)
 
-    def start(self, path: str) -> None:
+    def start(self, path: str, file_preset: Optional[str] = None) -> None:
         version = self._version()
         if (not version or self._busy or self._stopped or self._saving
                 or (self._worker is not None and self._worker.isRunning())):
@@ -453,7 +476,8 @@ class FileCheck(QObject):
         self._asked = version
         self._asked_project, self._asked_path = self._project(), str(path)
         self._asked_preset, self._asked_reader = self._preset(), self.reader
-        worker = _CompareWorker(self._asked_project, version, path, self._asked_preset)
+        self._asked_file_preset = file_preset or None
+        worker = _CompareWorker(self._asked_project, version, path, self._asked_preset, self._asked_file_preset)
         worker.result.connect(self._on_answer)
         self._worker = worker
         self._busy = True
@@ -468,6 +492,8 @@ class FileCheck(QObject):
             # An answer queued before `stop` cut the signal: nothing opens on a window on its way
             # out. Not `_closing`: the window sets it BEFORE its close questions and resets it on
             # Cancel, and a window that stays must show what came meanwhile (group review S1).
+            return
+        if self._which_file_preset(answer):
             return
         try:
             self.button.setEnabled(self.reader is not None)
@@ -485,6 +511,35 @@ class FileCheck(QObject):
         except RuntimeError as exc:  # the window closed while the file was read
             _gone(exc, "the comparison's answer could not be shown")
             return
+
+    def _which_file_preset(self, answer) -> bool:
+        """A file of several presets read with none named: ask which, and compare that one. True when
+        the answer was taken here — another comparison runs, or the question was cancelled and the
+        button is offered again. A name the method refused is shown as its refusal, never asked
+        again: one question per click."""
+        if (answer.kind != "refused" or answer.code != dsp_file.EXIT_FILE_PRESET
+                or not answer.file_presets or self._asked_file_preset):
+            return False
+        try:
+            chosen = ask_file_preset(self._window, answer.file_name or Path(self._asked_path).name,
+                                     answer.file_presets)
+        except RuntimeError as exc:  # the window closed while the file was read
+            _gone(exc, "the file's preset could not be asked")
+            return True
+        if self._stopped:
+            return True
+        if chosen:
+            worker = self._worker
+            if worker is not None:
+                worker.wait()  # it emitted its answer: its run is at its end
+            self.start(self._asked_path, chosen)
+        if not self._busy:
+            try:
+                self.button.setEnabled(self.reader is not None)
+                self.retranslate()
+            except RuntimeError as exc:
+                _gone(exc, "the button could not be offered again")
+        return True
 
     # ---- the save (#273) -----------------------------------------------------------------------
 
@@ -511,7 +566,8 @@ class FileCheck(QObject):
             # Not «changed»: whether it moved is not known — a `slots.json` mid-rewrite, no preset.
             dialog.show_saved(dsp_file.Saved("head_unread", None))
             return
-        worker = _ProposeWorker(self._asked_project, self._asked_path, self._asked_preset)
+        worker = _ProposeWorker(self._asked_project, self._asked_path, self._asked_preset,
+                                self._asked_file_preset)
         worker.result.connect(self._on_saved)
         self._saver, self._saving, self._saving_dialog = worker, True, dialog
         self.button.setEnabled(False)

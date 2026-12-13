@@ -82,6 +82,30 @@ STRINGS: dict[str, dict[str, str]] = {
         'pl': 'urządzenie: {device}',
         'de': 'Gerät: {device}',
     },
+    'dspFileCheckFilePresetLine': {
+        'en': "file's preset: {name}",
+        'uk': 'пресет файлу: {name}',
+        'pl': 'preset pliku: {name}',
+        'de': 'Preset der Datei: {name}',
+    },
+    'dspFileCheckFilePresetTitle': {
+        'en': 'Which preset of {file}?',
+        'uk': 'Який пресет із {file}?',
+        'pl': 'Który preset z {file}?',
+        'de': 'Welches Preset aus {file}?',
+    },
+    'dspFileCheckFilePresetAsk': {
+        'en': 'The file holds several presets. Pick the one that is in the DSP now:',
+        'uk': 'У файлі кілька пресетів. Оберіть той, що зараз у DSP:',
+        'pl': 'Plik zawiera kilka presetów. Wybierz ten, który jest teraz w DSP:',
+        'de': 'Die Datei enthält mehrere Presets. Wählen Sie das, das jetzt im DSP ist:',
+    },
+    'dspFileCheckRefusedFilePreset': {
+        'en': "Not compared: the file's preset could not be read by its name. {message}",
+        'uk': 'Не порівняно: пресет файлу не вдалося прочитати за назвою. {message}',
+        'pl': 'Nie porównano: nie udało się odczytać presetu pliku po nazwie. {message}',
+        'de': 'Nicht verglichen: Das Preset der Datei konnte nicht nach Namen gelesen werden. {message}',
+    },
     'dspFileCheckRisk': {
         'en': "The method has not been checked on this model: the comparison is read at your own risk. Check every value against the DSP program's own screens.",
         'uk': 'Метод не перевірявся на цій моделі: порівняння читається на ваш власний ризик. Звіряйте кожне значення з екранами самої програми DSP.',

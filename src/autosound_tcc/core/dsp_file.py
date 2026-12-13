@@ -50,6 +50,12 @@ TIMEOUT_S = 60.0
 #: compare-file's exits (item 13): compared whatever the rows say; the journal refused; the file
 #: could not be read (or usage); the file changed while it was read.
 EXIT_COMPARED, EXIT_JOURNAL, EXIT_FILE, EXIT_CHANGED = 0, 1, 2, 3
+#: The file holds several presets and none was named, or the name given is not one of them or two of
+#: them share it (items 13-14 at v3.3.4, a `.vx5proj`): `error.kind: file_preset`, the names in
+#: `file_presets`, no rows, nothing banked. The person names one; it is never guessed (hub #352).
+EXIT_FILE_PRESET = 4
+#: The refusal's kind that carries the names to pick from.
+FILE_PRESET = "file_preset"
 #: The categories a row has (item 13), in the order the method puts them: sound first.
 CATEGORIES = ("audio", "system", "naming", "ui_state", "save_metadata", "structure", "unknown")
 #: A row's result (item 13); anything else is read as `unknown`, never as a match.
@@ -227,8 +233,8 @@ class Row(NamedTuple):
 class Answer(NamedTuple):
     """What one `compare-file` said, as TCC shows it.
 
-    `kind` is `compared` (exit 0, the rows), `refused` (exits 1-3: the method's refusal, the file's
-    or the journal's), `failed` (no answer to read: an exit the contract does not name, an answer
+    `kind` is `compared` (exit 0, the rows), `refused` (exits 1-4: the method's refusal, the file's
+    or the journal's; exit 4 names the file's presets in `file_presets`), `failed` (no answer to read: an exit the contract does not name, an answer
     that is not the shape), or what the launcher answered before any answer: `not_run` (a copy TCC
     will not run, a script not there — no child), `timed_out` (cut at its bound) or `busy` (an exit
     75). Only `compared` carries rows."""
@@ -246,6 +252,8 @@ class Answer(NamedTuple):
     rows: tuple[Row, ...] = ()
     error_kind: str = ""
     message: str = ""
+    file_presets: tuple[str, ...] = ()
+    file_preset: str = ""
 
 
 def _text(value) -> str:
@@ -268,6 +276,13 @@ def ordered(rows) -> tuple[Row, ...]:
     return tuple(sorted(rows, key=lambda r: rank.get(r.category, len(CATEGORIES))))
 
 
+def _names(value) -> tuple[str, ...]:
+    """The file's preset names as item 13 lists them, in its order; anything else is no list."""
+    if not isinstance(value, list) or not all(isinstance(item, str) and item for item in value):
+        return ()
+    return tuple(value)
+
+
 def _read(data: dict, code: int, err: str = "") -> Answer:
     file = data.get("file") if isinstance(data.get("file"), dict) else {}
     device = data.get("device") if isinstance(data.get("device"), dict) else {}
@@ -276,7 +291,8 @@ def _read(data: dict, code: int, err: str = "") -> Answer:
     if code != EXIT_COMPARED:
         error = data.get("error") if isinstance(data.get("error"), dict) else {}
         return Answer("refused", error_kind=_text(error.get("kind")),
-                      message=_text(error.get("message")) or method_cli.tail(err), **common)
+                      message=_text(error.get("message")) or method_cli.tail(err),
+                      file_presets=_names(data.get("file_presets")), **common)
     listed = data.get("rows")
     if not isinstance(listed, list) or not all(isinstance(item, dict) for item in listed):
         # A table with rows dropped would disagree with the counts the method printed beside it.
@@ -301,14 +317,14 @@ def interpret(code: int, out: str, err: str) -> Answer:
     """`(exit, stdout, stderr)` of `compare-file --json` as an `Answer` (item 13). An exit the table
     does not name, or a stdout that is not its shape, is `failed` with what the child said: never a
     result, and never «no difference»."""
-    if code not in (EXIT_COMPARED, EXIT_JOURNAL, EXIT_FILE, EXIT_CHANGED):
+    if code not in (EXIT_COMPARED, EXIT_JOURNAL, EXIT_FILE, EXIT_CHANGED, EXIT_FILE_PRESET):
         return Answer("failed", code, message=method_cli.tail(err) or method_cli.tail(out))
     if not out.strip():
         # Usage (exit 2 with nothing on stdout), or a refusal with no JSON: the method's own line.
         if code == EXIT_COMPARED:
             return Answer("failed", code, message=method_cli.tail(err) or "compare-file printed nothing")
-        return Answer("refused", code, error_kind="usage" if code == EXIT_FILE else "",
-                      message=method_cli.tail(err))
+        kind = {EXIT_FILE: "usage", EXIT_FILE_PRESET: FILE_PRESET}.get(code, "")
+        return Answer("refused", code, error_kind=kind, message=method_cli.tail(err))
     try:
         data = json.loads(out)
     except ValueError:
@@ -319,14 +335,18 @@ def interpret(code: int, out: str, err: str) -> Answer:
 
 
 def compare(project_dir: Union[str, os.PathLike], version: str, file_path: Union[str, os.PathLike],
-            preset: Optional[str] = None) -> Answer:
-    """`state/apply.py <project> compare-file <version> FILE --json [--preset P]`, through the
-    project's copy of the method: read only, no lock (item 13 takes none). Blocks — run it off
-    the GUI thread."""
+            preset: Optional[str] = None, file_preset: Optional[str] = None) -> Answer:
+    """`state/apply.py <project> compare-file <version> FILE --json [--preset P] [--file-preset NAME]`,
+    through the project's copy of the method: read only, no lock (item 13 takes none). `file_preset`
+    is the one of the file's presets to read, for a file that holds several; the answer carries it.
+    Blocks — run it off the GUI thread."""
     # `apply.py`'s first word is the project, as `agents_md` passes it: the verb comes after.
     args = [str(project_dir), COMPARE, version, str(file_path), "--json"]
     if isinstance(preset, str) and preset:
         args += ["--preset", preset]
+    named = file_preset if isinstance(file_preset, str) and file_preset else ""
+    if named:
+        args += ["--file-preset", named]
     try:
         code, out, err = method_cli.spawn(project_dir, SCRIPT, args, timeout_s=TIMEOUT_S, lock=False, holds=0)
     except method_cli.Busy as exc:
@@ -336,14 +356,15 @@ def compare(project_dir: Union[str, os.PathLike], version: str, file_path: Union
     except method_cli.ProcessWriterError as exc:
         return Answer("not_run", None, message=str(exc))
     app_log.logger().info("compare-file %s against %s -> exit %s", version, Path(file_path).name, code)
-    return interpret(code, out, err)
+    return interpret(code, out, err)._replace(file_preset=named)
 
 
 # ---- a new version from the file (#273) -------------------------------------------------------
 
 #: `propose --from-file`'s exits (item 14): banked; the journal refused; the file cannot be read or
 #: interpreted, is a file the copy does not bank from (`model`), or usage; the file changed while it
-#: was read. Nothing is banked on 1-3. A held lock, 75, is `method_cli.Busy` before it gets here.
+#: was read; the file's preset not named or not one of its presets (4). Nothing is banked on 1-4.
+#: A held lock, 75, is `method_cli.Busy` before it gets here.
 EXIT_BANKED = 0
 #: The bound of one bank: the same read as a comparison, then one snapshot under the method's lock
 #: (whose wait `method_cli.spawn` adds on top).
@@ -356,7 +377,7 @@ _BANKED_LINE = re.compile(r"\b(?:proposed|candidate)\s+(v_\d+)\b")
 class Saved(NamedTuple):
     """What one `propose --from-file` said.
 
-    `kind` is `banked` (exit 0), `refused` (exits 1-3: nothing banked), `busy` (exit 75 or TCC's
+    `kind` is `banked` (exit 0), `refused` (exits 1-4: nothing banked), `busy` (exit 75 or TCC's
     own lock past its wait: nothing written, the same call may go through later), `failed` (no
     answer TCC can read: an exit the contract does not name), `timed_out` (the child was cut at its
     bound: a write cut halfway may have landed) or `not_run` (no child: a copy TCC will not run, a
@@ -420,21 +441,23 @@ def interpret_propose(code: int, out: str, err: str) -> Saved:
     if code == EXIT_BANKED:
         found = _BANKED_LINE.search(out or "")
         return Saved("banked", code, found.group(1) if found else "", out, err)
-    if code in (EXIT_JOURNAL, EXIT_FILE, EXIT_CHANGED):
+    if code in (EXIT_JOURNAL, EXIT_FILE, EXIT_CHANGED, EXIT_FILE_PRESET):
         return Saved("refused", code, text=out, message=method_cli.tail(err, 20) or method_cli.tail(out))
     return Saved("failed", code, text=out, message=method_cli.tail(err) or method_cli.tail(out))
 
 
 def propose(project_dir: Union[str, os.PathLike], file_path: Union[str, os.PathLike],
-            preset: Optional[str] = None) -> Saved:
-    """`state/apply.py <project> propose --from-file FILE [--preset P]`, through the project's copy
-    of the method and under the writer lock, one hold, as TCC's other ledger writers take it
+            preset: Optional[str] = None, file_preset: Optional[str] = None) -> Saved:
+    """`state/apply.py <project> propose --from-file FILE [--preset P] [--file-preset NAME]`, through
+    the project's copy of the method and under the writer lock, one hold, as TCC's other ledger writers take it
     (`config_writer`): TCC's thread lock around a child that takes the method's own. A new version
     on HEAD; no banked version is rewritten, and the file is never written. Blocks — run it off
     the GUI thread."""
     args = [str(project_dir), "propose", "--from-file", str(file_path)]
     if isinstance(preset, str) and preset:
         args += ["--preset", preset]
+    if isinstance(file_preset, str) and file_preset:
+        args += ["--file-preset", file_preset]
     try:
         code, out, err = method_cli.spawn(project_dir, SCRIPT, args, timeout_s=PROPOSE_TIMEOUT_S, lock=True,
                                           holds=1, cross_process=False)
