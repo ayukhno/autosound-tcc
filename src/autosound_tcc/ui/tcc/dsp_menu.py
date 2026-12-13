@@ -65,7 +65,7 @@ def build(window, items) -> QToolButton:
     button.setAccessibleName(i18n.t("dspMoreActions"))
     button.setToolTip(i18n.t("dspMoreActions"))
     button.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
-    button.setFixedWidth(26)
+    button.setFixedWidth(22)
     # Clicked, it opens the menu and does not fold the section: the header's own click is a
     # mouse press on the header, which a child button takes for itself.
     button.clicked.connect(lambda _checked=False: open_menu(window))

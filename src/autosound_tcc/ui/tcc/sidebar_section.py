@@ -174,8 +174,10 @@ class SidebarSection(QWidget):
         """A control at the right end of the header — clicked, it does its own thing and does not
         fold the section. The line's right margin and its gaps narrow to make room for it."""
         margins = self._head_layout.contentsMargins()
-        self._head_layout.setContentsMargins(margins.left(), margins.top(), 6, margins.bottom())
-        self._head_layout.setSpacing(6)
+        # 4 and 4: on CI's DejaVu Sans the DSP line's «v_003 · in the DSP: v_002» needs 141 px and had 137
+        # at the default 260 px column with 6 and 6 (finding 206).
+        self._head_layout.setContentsMargins(margins.left(), margins.top(), 4, margins.bottom())
+        self._head_layout.setSpacing(4)
         self._head_layout.addWidget(widget)
         self._extra.append(widget)
 
