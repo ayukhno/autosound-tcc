@@ -37,7 +37,7 @@ TESTDATA = vendor_loader._SUBMODULE_DIR / "rew_tool" / "testdata"
 AYA = TESTDATA / "helix-pct6" / "AYA.pct6"
 PR15 = TESTDATA / "mosconi-pr" / "example_pico682.PR15"
 
-#: The method's v3.3.3 declaration (`knowledge/dsp/readers.json`, CONTRACT.md item 15), the base of
+#: The method's v3.3.4 declaration (`knowledge/dsp/readers.json`, CONTRACT.md item 15), the base of
 #: the copies the tests declare: held to the pin's own below, `about` aside.
 DECLARATION = {
     "contract": "readers.v1",
@@ -52,6 +52,10 @@ DECLARATION = {
          "verbs": ["compare-file", "attest --from-file", "propose --from-file"], "model_code": "extension",
          "models": [{"name": "Mosconi PICO 6/8-2 DSP", "code": "15", "checked_model": False}],
          "other_models": {"read": True, "checked_model": False, "channels_mapped": False}},
+        {"id": "jl_vx5proj", "family": "JL Audio", "module": "rew_tool/jl_vx5proj", "pattern": ".vx5proj",
+         "verbs": ["compare-file", "attest --from-file", "propose --from-file"], "model_code": "device_type",
+         "models": [{"name": "JL Audio VX700/5", "code": "vx_700_5", "checked_model": False}],
+         "other_models": {"read": False, "checked_model": False, "channels_mapped": False}},
     ],
 }
 
