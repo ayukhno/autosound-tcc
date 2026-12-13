@@ -4208,6 +4208,8 @@ in any of the four languages (`test_the_dsp_header_never_sets_the_left_column_s_
 ### 203. «1 службових файлів»: the housekeeping count has no Ukrainian plural (#266's comment)
 **What.** `gitSubHousekeeping` is `"{n} службових файлів"` for every n (W-14's acceptance, observations).
 **Weight.** Low. **Whose.** TCC's strings. To the next wave's pool.
+**Closed with 207 on `wave-15` (#280):** the string is retired, and the one count of service files left names the kind
+first, «Службові файли (N)», which needs no plural.
 
 ### 204. The stray «_CurveWorker destroyed on GUI thread while it had NOT finished» line under `-n 4`, no crash
 **What.** Printed once in several local `-n 4` runs during W-14, twice with no `test_qt_shutdown.py` in the run, so the
@@ -4276,3 +4278,7 @@ those, the block says nothing is unsaved.
 **Weight.** Medium: a false warning that the project is not backed up.
 Would also retire finding 203 (the plural of «службових файлів»).
 **Whose.** TCC (`project_github`, `gitSubHousekeeping`). To the milestone.
+**Fixed on `wave-15` (W-15, #280), not yet seen on the Mac.** Service files are neither counted nor warned about: with
+only those the block says backed up, «Незбережені зміни» reads «нема», and both hovers still name them as never sent
+(`github_view.py`). `gitSubHousekeeping` is retired; the send question's line reads «Службові файли (N) …», so 203 is
+closed with it.

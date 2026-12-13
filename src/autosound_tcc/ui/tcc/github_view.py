@@ -49,9 +49,11 @@ class Read:
 
     @property
     def changed(self) -> Optional[int]:
+        """The unsaved files: the tuning ones. A housekeeping file is never sent, so it is no
+        unsaved change and is not counted (finding 207); the hover still names it, as not sent."""
         if self.tuning is None or self.housekeeping is None:
             return None
-        return len(self.tuning) + len(self.housekeeping)
+        return len(self.tuning)
 
 
 def _now() -> str:
@@ -300,10 +302,10 @@ def _verdict(git: GitStatus, read: Read, name: str) -> tuple[str, str, str]:
         return "wait", i18n.t("gitSubBehind").format(n=len(ahead)), i18n.t("gitTipBehind").format(n=len(ahead), remote=remote)
     if read.fetch_error:
         return "wait", i18n.t("gitSubOffline"), i18n.t("gitTipOffline")
-    if read.housekeeping:
-        n = len(read.housekeeping)
-        return "wait", i18n.t("gitSubHousekeeping").format(n=n), i18n.t("gitTipHousekeepingOnly").format(n=n)
-    return "done", i18n.t("gitSubOk"), i18n.t("gitTipOk").format(remote=remote)
+    ok = i18n.t("gitTipOk").format(remote=remote)
+    if read.housekeeping:  # finding 207: never sent, so no warning; the hover says why it is not counted
+        ok += "\n" + i18n.t("gitTipHousekeepingOnly").format(n=len(read.housekeeping))
+    return "done", i18n.t("gitSubOk"), ok
 
 
 def _send_offer(git: GitStatus, read: Read) -> tuple[Optional[str], bool]:
@@ -389,7 +391,7 @@ def _from_read(git: GitStatus, read: Read, name: str) -> Panel:
         rows.append(Row(i18n.t("gitChanges"), "?", read.changes_error or i18n.t("gitTipUnread"), "wait", count=True))
     else:
         rows.append(Row(i18n.t("gitChanges"), str(read.changed) if read.changed else i18n.t("gitClean"),
-                        changes_tip(read), "bad" if _work(read) else ("wait" if read.housekeeping else None), count=True))
+                        changes_tip(read), "bad" if _work(read) else None, count=True))
     rows.append(Row(i18n.t("gitBackup"), git.remote or i18n.t("gitNone"),
                     on_github(read) if git.remote else ""))
     if read.remote:
