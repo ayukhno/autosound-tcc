@@ -1459,3 +1459,74 @@ def test_the_real_method_through_the_button_on_a_vx5proj(tmp_path, monkeypatch):
     assert dialog.answer.kind == "compared" and dialog.table is not None
     assert not dialog.risk_label.isHidden(), "the VX700/5 is no checked model"
     assert asked[0][-1] in dialog.meta_label.text()
+
+
+# ---- finding 201: the save only on the DSP's active slot (#281) ---------------------------------
+
+
+def _activate(project: Path, active) -> None:
+    """`slots.json`'s active slot set to `active`, everything else as written."""
+    path = project / "state" / "slots.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    data["active"] = active
+    path.write_text(json.dumps(data), encoding="utf-8")
+
+
+def test_the_active_slot_is_read_on_both_layouts(tmp_path):
+    from autosound_tcc.state import ledger_line
+
+    assert dsp_file.active_slot(tmp_path) is None, "no journal: nothing known"
+    _head(tmp_path)
+    assert dsp_file.active_slot(tmp_path) is None, "a registry with no active slot"
+    _activate(tmp_path, "SQ")
+    assert dsp_file.active_slot(tmp_path) == "SQ"
+    old = tmp_path / "old" / "state"
+    (old / "FULL").mkdir(parents=True)
+    (old / "registry.json").write_text(json.dumps({"active": "FULL", "slots": {}}), encoding="utf-8")
+    assert ledger_line.active_slot(old) == "FULL", "the old layout's registry.json"
+    (old / "registry.json").write_text("{not json", encoding="utf-8")
+    assert ledger_line.active_slot(old) is None, "a file being rewritten says nothing"
+
+
+def test_the_real_method_refuses_a_save_on_a_slot_that_is_not_active(tmp_path):
+    """What the offer is held to: the vendored `propose --from-file` on a preset that is not the
+    registry's active slot refuses with SLOT MISMATCH and banks nothing (W-14's acceptance A1)."""
+    project, files = _real_project(tmp_path)
+    path = files / AYA.name
+    shutil.copyfile(AYA, path)
+    _activate(project, "SQ")
+    saved = dsp_file.propose(project, path, "FULL")
+    assert saved.kind == "refused" and "SLOT MISMATCH" in saved.message, saved
+    assert not (project / "state" / "versions" / "v_002.json").exists()
+
+
+@pytest.mark.parametrize("active, offered", [(None, True), ("FULL", True), ("SQ", False)],
+                         ids=["no-active-slot", "this-slot", "another-slot"])
+def test_the_save_is_offered_only_on_the_dsp_s_active_slot_and_says_why_elsewhere(
+        tmp_path, monkeypatch, active, offered):
+    path = _saved_file(tmp_path)
+    _method(monkeypatch, _differing(path))
+    _head(tmp_path)
+    _activate(tmp_path, active)
+    _host, check = _saving_check(tmp_path)
+    dialog = _run(check, str(path))
+    assert dialog.table is not None, "the comparison stays"
+    if offered:
+        assert dialog.save_button is not None and dialog.save_button.isEnabled()
+        assert dialog.off_slot_label.isHidden()
+    else:
+        assert dialog.save_button is None
+        said = dialog.off_slot_label.text()
+        assert not dialog.off_slot_label.isHidden()
+        assert said == i18n.t("dspFileSaveOffSlot").format(preset="FULL", active="SQ")
+        assert "allow_nonactive" not in said and "set-active" not in said, "a step a person can take"
+
+
+def test_the_off_slot_sentence_is_said_in_every_language():
+    for lang in ("en", "uk", "pl", "de"):
+        i18n.set_language(lang)
+        try:
+            said = i18n.t("dspFileSaveOffSlot").format(preset="FULL", active="SQ")
+            assert "FULL" in said and "SQ" in said and i18n.t("dspFileSave") in said, (lang, said)
+        finally:
+            i18n.set_language("en")

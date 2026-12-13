@@ -4196,6 +4196,9 @@ the registry's active slot is `4.F-NOV26_flat1st`. The comparison runs and the s
 person cannot pass. Nothing is written; the refusal is shown as given.
 **Weight.** Low: no wrong write, a button that cannot work there. **Whose.** TCC (the offer), the method (its remedy's words).
 **The Arbiter's word 2026-11-22:** to the next wave's pool.
+**Fixed on `wave-15` (W-15, #281), not yet seen on the Mac.** The save is offered only when the compared preset is the
+registry's active slot (or none is set); elsewhere the comparison stays and a line in the button's place names both slots
+and the step: ask the session to make that preset the active slot, then check again (`dsp_file.active_slot`).
 
 ### 202. «Збережено в DSP…» in the DSP header is cut by 7–28 px at the left column's default width (from `main`)
 **What.** Measured offscreen during W-14's PR: the header (twist, title, `_cfg_btn`) asks 251–278 px (en/pl/uk/de) of a

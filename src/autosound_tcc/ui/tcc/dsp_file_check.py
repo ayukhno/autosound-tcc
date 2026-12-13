@@ -197,7 +197,8 @@ class CompareDialog(QDialog):
 
     save_requested = Signal()
 
-    def __init__(self, answer: dsp_file.Answer, version: str, parent=None, offer_save: bool = False) -> None:
+    def __init__(self, answer: dsp_file.Answer, version: str, parent=None, offer_save: bool = False,
+                 off_slot: Optional[tuple[str, str]] = None) -> None:
         super().__init__(parent)
         self.answer = answer
         #: The answer of the save asked from this read, once it is in.
@@ -237,10 +238,15 @@ class CompareDialog(QDialog):
         self.saved_text.setReadOnly(True)
         self.saved_text.setVisible(False)
         layout.addWidget(self.saved_text, 1)
+        # Finding 201: `propose` refuses a preset that is not the DSP's active slot, so the save is
+        # not offered there; this says why and what a person can do, in place of the button.
+        blocked = offer_save and dsp_file.differs(answer) and off_slot is not None
+        self.off_slot_label = self._label(
+            i18n.t("dspFileSaveOffSlot").format(preset=off_slot[0], active=off_slot[1]) if blocked else "", layout)
         buttons = QHBoxLayout()
         buttons.addStretch(1)
         self.save_button: Optional[QPushButton] = None
-        if offer_save and dsp_file.differs(answer):
+        if offer_save and dsp_file.differs(answer) and not blocked:
             self.save_button = QPushButton(i18n.t("dspFileSave"))
             self.save_tip = attach_tip(self.save_button, i18n.t("dspFileSaveTip"))
             self.save_button.clicked.connect(lambda _checked=False: self.save_requested.emit())
@@ -489,8 +495,11 @@ class FileCheck(QObject):
                 old.close()
                 old.deleteLater()
             reader = self._asked_reader
+            preset = self._asked_preset
+            active = dsp_file.active_slot(self._asked_project) if preset else None
             self.dialog = CompareDialog(answer, self._asked, self._window,
-                                        offer_save=reader is not None and reader.reads(dsp_file.PROPOSE))
+                                        offer_save=reader is not None and reader.reads(dsp_file.PROPOSE),
+                                        off_slot=(preset, active) if active and active != preset else None)
             self.dialog.save_requested.connect(self.save)
             self.dialog.show()
         except RuntimeError as exc:  # the window closed while the file was read

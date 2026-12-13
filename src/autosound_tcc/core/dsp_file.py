@@ -435,6 +435,17 @@ def journal_head(project_dir: Union[str, os.PathLike], preset: Optional[str]) ->
         return None
 
 
+def active_slot(project_dir: Union[str, os.PathLike]) -> Optional[str]:
+    """The registry's active slot in the journal `propose` writes to (`<project>/state`, as
+    `journal_head`). `propose` refuses a preset that is not it (SLOT MISMATCH, finding 201), so
+    TCC does not offer the save there. None where none is set or it cannot be read now."""
+    try:
+        return ledger_line.active_slot(Path(project_dir) / "state")
+    except Exception as exc:  # noqa: BLE001 - an unreadable registry refuses nothing
+        app_log.logger().warning("dsp file: the active slot could not be read (%s)", exc, exc_info=True)
+        return None
+
+
 def interpret_propose(code: int, out: str, err: str) -> Saved:
     """`(exit, stdout, stderr)` of `propose --from-file` as a `Saved` (item 14). A refusal is the
     method's line on stderr, whole; an exit the table does not name is `failed`, never a bank."""
