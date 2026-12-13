@@ -450,24 +450,51 @@ def _fake(monkeypatch, code=0, out=None, err="", seen=None):
 @pytest.mark.parametrize("profile", [HELIX, MOSCONI, MOSCONI_OTHER])
 def test_the_button_is_on_for_a_dsp_whose_file_the_method_reads(tmp_path, profile):
     host, check = _check(tmp_path, profile)
-    assert host._dsp_section.findChildren(type(check.button)).count(check.button) == 1, "in the DSP header"
-    assert not check.button.isHidden() and check.button.isEnabled()
-    assert check.button.text() == i18n.t("dspFileCheck")
+    assert check.button.isVisible() and check.button.isEnabled()
+    assert check.button.text() == i18n.t("dspFileCheck") and check.button.text().endswith("…")
 
 
 def test_the_button_is_off_for_any_other_dsp_and_its_hover_says_why(tmp_path):
     _host, check = _check(tmp_path, OTHER)
-    assert not check.button.isHidden() and not check.button.isEnabled()
+    assert check.button.isVisible() and not check.button.isEnabled()
     said = check.tip.text()
     assert "cannot read this DSP's saved file" in said and ".pct6" in said and ".PR<n>" in said
 
 
 def test_no_version_or_another_version_looked_at_hides_it(tmp_path):
     host, check = _check(tmp_path, HELIX, version=None)
-    assert check.button.isHidden()
+    assert not check.button.isVisible()
     host._shown_key = "v_002"
     check.sync(SimpleNamespace(version="v_003", file_version=None, preset="FULL"), HELIX)
-    assert check.button.isHidden()
+    assert not check.button.isVisible()
+
+
+def test_the_dsp_header_is_one_line_and_its_actions_are_one_menu(tmp_path):
+    """Finding 206 (the Arbiter 2026-11-26): `▾ DSP ● v_004 ⋯` on one line, and behind the `⋯`
+    «Перевірити налаштування…», «Показати версію…», then «Збережено в DSP…» after a separator,
+    every text whole. Nothing of the section's actions is left in its body."""
+    from autosound_tcc.ui.tcc import dsp_menu
+
+    _app()
+    i18n.set_language("en")
+    host = _Host(tmp_path)
+    host._open_save_config = lambda: None
+    check = dsp_file_check.header_buttons(host)
+    _KEEP.append((host, check))
+    head = host._dsp_section._head_layout
+    assert head.indexOf(host._dsp_more) == head.count() - 1, "the ⋯ at the header line's right end"
+    assert head.indexOf(host._dsp_section._sub_label) >= 0, "the version on the same line as «DSP»"
+    menu = host._dsp_menu.actions()
+    assert menu[0] is check.button and menu[1] is host._shown_pick
+    assert menu[2].isSeparator() and menu[3] is host._cfg_btn
+    assert host._dsp_section.body_layout().count() == 0, "no button line in the section's body"
+    check.sync(SimpleNamespace(version="v_003", file_version=None, preset="FULL"), HELIX)
+    host._shown_pick.setVisible(True)
+    host._cfg_btn.setVisible(True)
+    assert [a.text() for a in dsp_menu.offered(host)] == [
+        i18n.t("dspFileCheck"), i18n.t("shownVersionPick"), i18n.t("cfgButton")]
+    host._cfg_btn.setVisible(False)
+    assert dsp_menu.offered(host)[-1] is host._shown_pick, "no «Збережено в DSP…» where it is not offered"
 
 
 def test_a_reader_that_does_not_record_its_comparison_says_why_there_is_no_mark(tmp_path, monkeypatch):

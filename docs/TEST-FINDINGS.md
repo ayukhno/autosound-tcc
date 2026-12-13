@@ -4202,6 +4202,8 @@ person cannot pass. Nothing is written; the refusal is shown as given.
 column whose viewport is 237–238 px, so the button's right end, and every row's, is cut by that much. Since W-14 the
 «Перевірити налаштування» line under it shares that width.
 **Weight.** Low; visible. **Whose.** TCC. To the next wave's pool.
+**Fixed with 206 on `wave-15` (#279):** the header holds no buttons, only the `⋯`; it asks no more than the column's floor
+in any of the four languages (`test_the_dsp_header_never_sets_the_left_column_s_width_in_any_language`).
 
 ### 203. «1 службових файлів»: the housekeeping count has no Ukrainian plural (#266's comment)
 **What.** `gitSubHousekeeping` is `"{n} службових файлів"` for every n (W-14's acceptance, observations).
@@ -4259,6 +4261,12 @@ The mockup (not built): https://claude.ai/artifact/N6woDJRWiWLXKXj6oQwXWu (three
 version).
 **Weight.** Medium: daily-visible, the section's top. Also answers finding 202 (the header cut by 7–28 px).
 **Whose.** TCC (`dsp_file_check.py`, `shown_version.py`, `main_window.py` DSP section). To the milestone.
+**Fixed on `wave-15` (W-15, #279), not yet seen on the Mac.** One header line `▾ DSP ● v_004 ⋯`; the `⋯` menu holds
+«Перевірити налаштування…», «Показати версію…» and, when offered, «Збережено в DSP…» (`ui/tcc/dsp_menu.py`). The version
+list is a popup capped at half the screen with an ordinary scrollbar. A shown version leaves a grey strip under the line,
+«На екрані не поточна: <preset> · <version>», with the orange «← Назад до поточної» under it; the header names HEAD only.
+The price: the in-DSP note now shares the header line, so at the column's 200 px floor it elides (whole on hover); at the
+default 260 px it is whole.
 
 ### 207. «Незбережені зміни 1» warns about a file that is never sent
 **What.** The Arbiter's screenshot, 2026-11-26: the project's GitHub block shows the yellow warning «Незбережені зміни 1»,

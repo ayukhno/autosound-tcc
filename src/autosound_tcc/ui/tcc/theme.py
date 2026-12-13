@@ -1591,6 +1591,31 @@ def build_qss(theme: Theme, scale: float = 1.0, font: str = font_looks.DEFAULT) 
     and these are the one kind that wants something from the reader, so they carry the accent
     rather than the muted grey they used to share with placeholder text (user, 2026-08-21). */
     QLabel[class~="open-q"] {{ color: {t.accent}; }}
+    /* The DSP section's grey strip (finding 206): what the header's menu left on screen — the version
+    looked at — under the header line, a step darker than the panel; its one button keeps TCC's
+    orange ring (`.link-btn`), padded for words. The `⋯` at the header's end opens the menu. */
+    QFrame[class~="shown-strip-box"] {{
+        background: {t.border};
+        border-radius: 4px;
+    }}
+    QLabel[class~="shown-mark"] {{ color: {t.caution}; font-size: 12px; }}
+    QPushButton[class~="shown-back"] {{
+        padding: 3px 10px;
+        color: {t.caution};
+    }}
+    QToolButton[class~="dsp-more"] {{
+        background: transparent;
+        border: 0;
+        border-radius: 5px;
+        color: {t.text};
+        font-size: 15px;
+        font-weight: 700;
+        padding: 0;
+    }}
+    QToolButton[class~="dsp-more"]:hover, QToolButton[class~="dsp-more"]:pressed {{
+        background: {t.mix('border', 50, 'panel3')};
+    }}
+    QToolButton[class~="dsp-more"]::menu-indicator {{ image: none; width: 0; }}
     QLabel[class~="mn-bad"] {{ color: {t.warn}; }}
     QLabel[class~="mn-wait"] {{ color: {t.muted}; }}
     QLabel[class~="mn-optional"] {{ color: {t.muted}; }}

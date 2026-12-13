@@ -5,10 +5,16 @@ W-14 step 8). Plain data that imports nothing.
 
 STRINGS: dict[str, dict[str, str]] = {
     'dspFileCheck': {
-        'en': 'Check settings',
-        'uk': 'Перевірити налаштування',
-        'pl': 'Sprawdź ustawienia',
-        'de': 'Einstellungen prüfen',
+        'en': 'Check settings…',
+        'uk': 'Перевірити налаштування…',
+        'pl': 'Sprawdź ustawienia…',
+        'de': 'Einstellungen prüfen…',
+    },
+    'dspMoreActions': {
+        'en': 'DSP actions',
+        'uk': 'Дії з DSP',
+        'pl': 'Działania DSP',
+        'de': 'DSP-Aktionen',
     },
     'dspFileCheckTip': {
         'en': 'Compares {version} with a preset file the DSP program saved ({pattern}), row by row: parameter, journal, file, result. The method reads the file; nothing is written to it or beside it.',

@@ -7217,52 +7217,56 @@ def _seeded_window(tmp_path, monkeypatch):
 
 
 def test_the_dsp_header_has_check_settings_on_by_the_method_s_readers(tmp_path, monkeypatch):
-    """#272: «Перевірити налаштування» beside «Збережено в DSP…», on for a DSP whose saved file
-    the method reads, off with the reason on any other; a language switch re-says it. A copy whose
-    Mosconi reader only compares, as v3.3.2's did, so its no-mark hover shows (group review T1)."""
+    """#272: «Перевірити налаштування…», on for a DSP whose saved file the method reads, off with the
+    reason on any other; a language switch re-says it. Finding 206: it is an item of the header's
+    `⋯` menu with «Показати версію…» and «Збережено в DSP…». A copy whose Mosconi reader only
+    compares, as v3.3.2's did, so its no-mark hover shows (group review T1)."""
+    from autosound_tcc.ui.tcc import dsp_menu
     from tests.test_dsp_file_check import compare_only
 
     compare_only(monkeypatch, tmp_path / "method")
     window = _seeded_window(tmp_path, monkeypatch)
     button = window._file_check.button
     header = window._dsp_section._head_layout
-    assert header.indexOf(window._cfg_btn) >= 0 and header.indexOf(button) < 0, "not in the header (PR #276)"
-    assert window._dsp_section.body_layout().itemAt(0).widget() is window._file_check.row, "its own line, first"
+    assert header.indexOf(window._dsp_more) >= 0 and not window._dsp_more.isHidden(), "the ⋯ in the header"
+    assert window._dsp_menu.actions()[0] is button
     assert window._view is not None and window._view.version
-    assert not button.isHidden() and not button.isEnabled(), "the fixture's DSP: no reader"
+    assert button.isVisible() and not button.isEnabled(), "the fixture's DSP: no reader"
     assert "cannot read this DSP's saved file" in window._file_check.tip.text()
+    assert window._shown_pick in dsp_menu.offered(window), "«Показати версію…» with a version"
 
     window._show_version(window._view, MOSCONI_PROFILE)
     assert button.isEnabled() and i18n.t("dspFileCheckNoMarkTip") in window._file_check.tip.text()
     window._on_language_selected("uk")
     try:
         assert button.text() == i18n.t("dspFileCheck") and button.isEnabled()
+        assert window._shown_pick.text() == i18n.t("shownVersionPick")
     finally:
         window._on_language_selected("en")
 
 
-def test_check_settings_never_sets_the_left_column_s_width_in_any_language(tmp_path, monkeypatch):
-    """PR #276's Linux shard: in the header beside «Збережено в DSP…» the button made the DSP
-    header ask 375 px in English and 472 in Ukrainian of a column 237 px wide — the button sat
-    past the edge and every row of the column was cut. On its own line it elides first: its line
-    asks no more than the column's floor, and the header asks what it asked without it."""
+def test_the_dsp_header_never_sets_the_left_column_s_width_in_any_language(tmp_path, monkeypatch):
+    """PR #276's Linux shard: with the button in the header, the DSP header asked 375 px in English
+    and 472 in Ukrainian of a column 237 px wide, and every row of the column was cut (finding 202:
+    «Збережено в DSP…» alone cut it by 7-28 px). Finding 206: the header line is `▾ DSP ● v_004 ⋯`,
+    every action in the menu: the line asks no more than the column's floor in any language, and
+    the version gives way before the title or the `⋯` does."""
     from autosound_tcc.ui.tcc.main_window import _SIDE_MIN_PX
 
     window = _seeded_window(tmp_path, monkeypatch)
     window._show_version(window._view, MOSCONI_PROFILE)
     window.show()
-    check = window._file_check
+    section = window._dsp_section
     try:
         for language in ("en", "uk", "de", "pl"):
             window._on_language_selected(language)
+            window._left.setFixedWidth(_SIDE_MIN_PX)
             QApplication.processEvents()
-            assert not check.button.isHidden() and check.button.text() == i18n.t("dspFileCheck"), language
-            assert check.row.minimumSizeHint().width() <= _SIDE_MIN_PX, (language, check.row.minimumSizeHint())
-            header = window._dsp_section._header.minimumSizeHint().width()
-            check.row.hide()
             QApplication.processEvents()
-            assert window._dsp_section._header.minimumSizeHint().width() == header, language
-            check.row.show()
+            assert section._header.minimumSizeHint().width() <= _SIDE_MIN_PX, (language, section._header.minimumSizeHint())
+            assert section._title_label.text() == section._title_label._full, language
+            more = window._dsp_more
+            assert more.isVisible() and more.geometry().right() <= section._header.width(), language
     finally:
         window._on_language_selected("en")
 

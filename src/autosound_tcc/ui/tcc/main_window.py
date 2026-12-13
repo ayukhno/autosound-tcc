@@ -1990,9 +1990,9 @@ class MainWindow(QMainWindow):
         layout.addWidget(self._audio_section)
 
         self._dsp_section = SidebarSection(
-            "dsp", i18n.t("dspPanel"), self._settings, default_collapsed=False, sub_below=True
+            "dsp", i18n.t("dspPanel"), self._settings, default_collapsed=False
         )
-        # «Збережено в DSP…» (`_cfg_btn`, hub #198) in the header; «Перевірити налаштування» (#272) under it.
+        # One header line, `▾ DSP ● v_004 ⋯`: every action of the section is in the `⋯` menu (206).
         self._file_check = dsp_file_check.header_buttons(self)
         # No stretch. It was here so the tree would fill the panel instead of sitting at its
         # content height with a gap under it (user, 2026-07-28) -- and what it actually did was
