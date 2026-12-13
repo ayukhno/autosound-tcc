@@ -5,10 +5,16 @@ W-14 step 8). Plain data that imports nothing.
 
 STRINGS: dict[str, dict[str, str]] = {
     'dspFileCheck': {
-        'en': 'Check settings',
-        'uk': 'Перевірити налаштування',
-        'pl': 'Sprawdź ustawienia',
-        'de': 'Einstellungen prüfen',
+        'en': 'Check settings…',
+        'uk': 'Перевірити налаштування…',
+        'pl': 'Sprawdź ustawienia…',
+        'de': 'Einstellungen prüfen…',
+    },
+    'dspMoreActions': {
+        'en': 'DSP actions',
+        'uk': 'Дії з DSP',
+        'pl': 'Działania DSP',
+        'de': 'DSP-Aktionen',
     },
     'dspFileCheckTip': {
         'en': 'Compares {version} with a preset file the DSP program saved ({pattern}), row by row: parameter, journal, file, result. The method reads the file; nothing is written to it or beside it.',
@@ -81,6 +87,30 @@ STRINGS: dict[str, dict[str, str]] = {
         'uk': 'пристрій: {device}',
         'pl': 'urządzenie: {device}',
         'de': 'Gerät: {device}',
+    },
+    'dspFileCheckFilePresetLine': {
+        'en': "file's preset: {name}",
+        'uk': 'пресет файлу: {name}',
+        'pl': 'preset pliku: {name}',
+        'de': 'Preset der Datei: {name}',
+    },
+    'dspFileCheckFilePresetTitle': {
+        'en': 'Which preset of {file}?',
+        'uk': 'Який пресет із {file}?',
+        'pl': 'Który preset z {file}?',
+        'de': 'Welches Preset aus {file}?',
+    },
+    'dspFileCheckFilePresetAsk': {
+        'en': 'The file holds several presets. Pick the one that is in the DSP now:',
+        'uk': 'У файлі кілька пресетів. Оберіть той, що зараз у DSP:',
+        'pl': 'Plik zawiera kilka presetów. Wybierz ten, który jest teraz w DSP:',
+        'de': 'Die Datei enthält mehrere Presets. Wählen Sie das, das jetzt im DSP ist:',
+    },
+    'dspFileCheckRefusedFilePreset': {
+        'en': "Not compared: the file's preset could not be read by its name. {message}",
+        'uk': 'Не порівняно: пресет файлу не вдалося прочитати за назвою. {message}',
+        'pl': 'Nie porównano: nie udało się odczytać presetu pliku po nazwie. {message}',
+        'de': 'Nicht verglichen: Das Preset der Datei konnte nicht nach Namen gelesen werden. {message}',
     },
     'dspFileCheckRisk': {
         'en': "The method has not been checked on this model: the comparison is read at your own risk. Check every value against the DSP program's own screens.",
@@ -219,6 +249,12 @@ STRINGS: dict[str, dict[str, str]] = {
         'uk': 'Зберегти як нову версію',
         'pl': 'Zapisz jako nową wersję',
         'de': 'Als neue Version speichern',
+    },
+    'dspFileSaveOffSlot': {
+        'en': '«Save as a new version» is offered only for the DSP\'s active slot. The active slot is «{active}», and this comparison is for «{preset}», so the method would not save it. To save it, ask the session to make «{preset}» the active slot, then check again.',
+        'uk': '«Зберегти як нову версію» є лише для активного слота DSP. Активний слот — «{active}», а це порівняння для «{preset}», тож метод його не збереже. Щоб зберегти, попросіть сесію зробити «{preset}» активним слотом, тоді перевірте ще раз.',
+        'pl': '«Zapisz jako nową wersję» jest dostępne tylko dla aktywnego slotu DSP. Aktywny slot to «{active}», a to porównanie dotyczy «{preset}», więc metoda go nie zapisze. Aby zapisać, poproś sesję o ustawienie «{preset}» jako aktywnego slotu, a potem sprawdź ponownie.',
+        'de': '«Als neue Version speichern» gibt es nur für den aktiven Slot des DSP. Aktiv ist «{active}», dieser Vergleich gilt «{preset}», daher würde die Methode ihn nicht speichern. Zum Speichern bitten Sie die Sitzung, «{preset}» zum aktiven Slot zu machen, und prüfen dann erneut.',
     },
     'dspFileSaveTip': {
         'en': "Banks the file's values as a new version on top of the one compared, through the method (propose --from-file). No version is rewritten, and the file is not written. The method names every field it kept, did not take or took short.",

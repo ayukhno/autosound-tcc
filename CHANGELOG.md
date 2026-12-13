@@ -15,6 +15,34 @@ line. The heading is written by hand; `make ship` only checks it. A `### Breakin
 change the user must act on, and such a change is not a patch. A candidate, `beta-vX.Y.Z-rcN`, is
 tagged from the Unreleased notes with `make ship CANDIDATE=vX.Y.Z` and reaches only a beta channel.
 
+## [v1.3.3] — 2026-12-13 · the JL Audio VX700/5 and its `.vx5proj` presets, one DSP header line with a ⋯ menu, the method at v3.3.4
+
+Paired with method `a0034c39049309cbd6488c3463fec1e0448ed239` — the tag on that commit is **`v3.3.4`**.
+
+The wave W-15.
+
+### Added
+
+- **The JL Audio VX700/5** (hub #352, tcc#278): in the new project's DSP list, and «Check settings» and «Save as a new
+  version» read its `.vx5proj`. A file that holds several presets asks which one to read, once, and the save banks
+  the same one; the comparison names it. A name the method refuses is shown as its refusal, not asked again.
+
+### Changed
+
+- **The DSP section's header is one line, `▾ DSP ● v_004 ⋯`** (findings 206, 202; tcc#279): «Check settings…»,
+  «Show version…» and «Saved in the DSP…» are in one `⋯` menu at the line's end. The version list is a popup capped at
+  half the screen with an ordinary scrollbar. A version looked at leaves a grey strip under the line that names its
+  preset and version, with the orange «← Back to the current one» under it; the header names HEAD only.
+- **The method is v3.3.4** (from v3.3.3): the JL Audio profile and the `.vx5proj` reader above; the guide's method
+  links point at that tag.
+
+### Fixed
+
+- **Service files are no unsaved change** (findings 207, 203; tcc#280): `.sessions.log` and the like no longer turn
+  the project's GitHub block amber or count in «Unsaved changes»; the hover still names them as never sent.
+- **«Save as a new version» only on the DSP's active slot** (finding 201, tcc#281): on another preset the method
+  always refused it; the comparison now says why in the button's place and names the step to take.
+
 ## [v1.3.2] — 2026-11-22 · «Check settings» against the DSP's saved file, a new version from it, the Mosconi PICO 6/8-2, the method at v3.3.3
 
 Paired with method `a7966a0bc468abdfcf7a5ef907633571d35bda8d` — the tag on that commit is **`v3.3.3`**.

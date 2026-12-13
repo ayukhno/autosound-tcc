@@ -67,6 +67,7 @@ class SidebarSection(QWidget):
         self._title_label = ElidedLabel(title, min_width=70, policy=QSizePolicy.Policy.Maximum)
         self._title_label.setProperty("class", "sidebar-title sec-title")
         apply_caps(self._title_label, spacing_px=1.4)
+        self._fit_title_floor()
         head_layout.addWidget(self._title_label)
         # A state dot before the sub, for a section whose sub is a thing with a state — the DSP's
         # configuration in the processor, yellow or green (the Arbiter, 2026-09-23). The `tl-*`
@@ -86,8 +87,14 @@ class SidebarSection(QWidget):
             column.addLayout(sub_layout)
         sub_layout.addWidget(self._dot)
         sub_layout.addWidget(self._sub_label, 1)
-        head_layout.addStretch(1)
+        if sub_below:
+            # On the header line the sub itself takes the room left (stretch 1): a stretch beside it
+            # took half of it, and a version on one line with the DSP's title (finding 206) was
+            # cut while that half stood empty.
+            head_layout.addStretch(1)
         self._head_layout = head_layout
+        #: The controls `add_header_widget` put at the line's right end, counted in `head_need`.
+        self._extra: list[QWidget] = []
         self._header.mousePressEvent = self._on_header_clicked  # type: ignore[assignment]
         outer.addWidget(self._header, 0, Qt.AlignmentFlag.AlignTop)
 
@@ -112,12 +119,24 @@ class SidebarSection(QWidget):
         """The header's width with its title whole and its sub at the floor, the dot counted
         whether it shows yet or not (a project's load shows it after the sheet is measured)."""
         head, margins = self._head_layout, self._head_layout.contentsMargins()
+        extra = sum(widget.sizeHint().width() + head.spacing() for widget in self._extra)
         return (margins.left() + margins.right() + self._twist.minimumSizeHint().width()
                 + self._title_label.sizeHint().width() + self._dot.width()
-                + self._sub_label.minimumWidth() + 3 * head.spacing())
+                + self._sub_label.minimumWidth() + 3 * head.spacing() + extra)
 
     def set_title(self, text: str) -> None:
         self._title_label.setText(text)
+        self._fit_title_floor()
+
+    #: The title's floor: whole up to this width, so two sections never both read «ПАРАМ…».
+    TITLE_FLOOR_PX = 70
+
+    def _fit_title_floor(self) -> None:
+        """A title shorter than the floor keeps its own width as its floor: «DSP» held 70 px for
+        ~35 of text, room its header line's version needed (finding 206)."""
+        label = self._title_label
+        natural = label.fontMetrics().horizontalAdvance(getattr(label, "_full", label.text())) + 2
+        label.set_min_width(min(self.TITLE_FLOOR_PX, natural))
 
     def set_sub(self, text: str) -> None:
         self._sub_label.setText(text)
@@ -153,8 +172,14 @@ class SidebarSection(QWidget):
 
     def add_header_widget(self, widget: QWidget) -> None:
         """A control at the right end of the header — clicked, it does its own thing and does not
-        fold the section."""
+        fold the section. The line's right margin and its gaps narrow to make room for it."""
+        margins = self._head_layout.contentsMargins()
+        # 4 and 4: on CI's DejaVu Sans the DSP line's «v_003 · in the DSP: v_002» needs 141 px and had 137
+        # at the default 260 px column with 6 and 6 (finding 206).
+        self._head_layout.setContentsMargins(margins.left(), margins.top(), 4, margins.bottom())
+        self._head_layout.setSpacing(4)
         self._head_layout.addWidget(widget)
+        self._extra.append(widget)
 
     def _on_header_clicked(self, event) -> None:
         self._set_collapsed(not self._body.isHidden())

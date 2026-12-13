@@ -4196,16 +4196,23 @@ the registry's active slot is `4.F-NOV26_flat1st`. The comparison runs and the s
 person cannot pass. Nothing is written; the refusal is shown as given.
 **Weight.** Low: no wrong write, a button that cannot work there. **Whose.** TCC (the offer), the method (its remedy's words).
 **The Arbiter's word 2026-11-22:** to the next wave's pool.
+**Fixed on `wave-15` (W-15, #281), not yet seen on the Mac.** The save is offered only when the compared preset is the
+registry's active slot (or none is set); elsewhere the comparison stays and a line in the button's place names both slots
+and the step: ask the session to make that preset the active slot, then check again (`dsp_file.active_slot`).
 
 ### 202. «Збережено в DSP…» in the DSP header is cut by 7–28 px at the left column's default width (from `main`)
 **What.** Measured offscreen during W-14's PR: the header (twist, title, `_cfg_btn`) asks 251–278 px (en/pl/uk/de) of a
 column whose viewport is 237–238 px, so the button's right end, and every row's, is cut by that much. Since W-14 the
 «Перевірити налаштування» line under it shares that width.
 **Weight.** Low; visible. **Whose.** TCC. To the next wave's pool.
+**Fixed with 206 on `wave-15` (#279):** the header holds no buttons, only the `⋯`; it asks no more than the column's floor
+in any of the four languages (`test_the_dsp_header_never_sets_the_left_column_s_width_in_any_language`).
 
 ### 203. «1 службових файлів»: the housekeeping count has no Ukrainian plural (#266's comment)
 **What.** `gitSubHousekeeping` is `"{n} службових файлів"` for every n (W-14's acceptance, observations).
 **Weight.** Low. **Whose.** TCC's strings. To the next wave's pool.
+**Closed with 207 on `wave-15` (#280):** the string is retired, and the one count of service files left names the kind
+first, «Службові файли (N)», which needs no plural.
 
 ### 204. The stray «_CurveWorker destroyed on GUI thread while it had NOT finished» line under `-n 4`, no crash
 **What.** Printed once in several local `-n 4` runs during W-14, twice with no `test_qt_shutdown.py` in the run, so the
@@ -4259,6 +4266,12 @@ The mockup (not built): https://claude.ai/artifact/N6woDJRWiWLXKXj6oQwXWu (three
 version).
 **Weight.** Medium: daily-visible, the section's top. Also answers finding 202 (the header cut by 7–28 px).
 **Whose.** TCC (`dsp_file_check.py`, `shown_version.py`, `main_window.py` DSP section). To the milestone.
+**Fixed on `wave-15` (W-15, #279), not yet seen on the Mac.** One header line `▾ DSP ● v_004 ⋯`; the `⋯` menu holds
+«Перевірити налаштування…», «Показати версію…» and, when offered, «Збережено в DSP…» (`ui/tcc/dsp_menu.py`). The version
+list is a popup capped at half the screen with an ordinary scrollbar. A shown version leaves a grey strip under the line,
+«На екрані не поточна: <preset> · <version>», with the orange «← Назад до поточної» under it; the header names HEAD only.
+The price: the in-DSP note now shares the header line, so at the column's 200 px floor it elides (whole on hover); at the
+default 260 px it is whole.
 
 ### 207. «Незбережені зміни 1» warns about a file that is never sent
 **What.** The Arbiter's screenshot, 2026-11-26: the project's GitHub block shows the yellow warning «Незбережені зміни 1»,
@@ -4268,3 +4281,7 @@ those, the block says nothing is unsaved.
 **Weight.** Medium: a false warning that the project is not backed up.
 Would also retire finding 203 (the plural of «службових файлів»).
 **Whose.** TCC (`project_github`, `gitSubHousekeeping`). To the milestone.
+**Fixed on `wave-15` (W-15, #280), not yet seen on the Mac.** Service files are neither counted nor warned about: with
+only those the block says backed up, «Незбережені зміни» reads «нема», and both hovers still name them as never sent
+(`github_view.py`). `gitSubHousekeeping` is retired; the send question's line reads «Службові файли (N) …», so 203 is
+closed with it.

@@ -373,7 +373,7 @@ def test_the_changes_row_names_the_files_by_kind_on_hover(repo, host):
     widget, panel = host()
     panel.show()
 
-    assert _until(lambda: _settled(panel) and _rows(widget).get(i18n.t("gitChanges")) == "2"), _rows(widget)
+    assert _until(lambda: _settled(panel) and _rows(widget).get(i18n.t("gitChanges")) == "1"), _rows(widget)
     tip = _tip(widget, i18n.t("gitChanges"))
 
     assert i18n.t("gitTipTuning").format(n=1) in tip and "state/v_009.json" in tip
@@ -490,13 +490,33 @@ def test_a_tuning_file_uncommitted_is_red_and_its_row_is_too(repo, host):
     assert widget._project_section._sub_label.property("sev") == "bad"
 
 
-def test_only_housekeeping_uncommitted_is_amber(repo, host):
+def test_only_housekeeping_uncommitted_is_backed_up_and_warns_nothing(repo, host):
+    """Finding 207: «Незбережені зміни 1» in amber for `.sessions.log`, a file the method never
+    sends. An excluded file is no unsaved change: neither the warning nor its count comes from it,
+    and the block says the project is backed up. The hover still names it, as not sent."""
     project, _bare = repo
     _write(project, ".sessions.log")
     widget, panel = _painted(repo, host)
 
-    assert _state(widget, panel) == ("wait", i18n.t("gitSubHousekeeping").format(n=1))
-    assert _sev(widget, i18n.t("gitChanges")) == ("wait", "wait")
+    assert _state(widget, panel) == ("done", i18n.t("gitSubOk"))
+    assert _rows(widget).get(i18n.t("gitChanges")) == i18n.t("gitClean")
+    assert _sev(widget, i18n.t("gitChanges"))[1] not in ("bad", "wait")
+    tip = _tip(widget, i18n.t("gitChanges"))
+    assert i18n.t("gitTipHousekeeping").format(n=1) in tip and ".sessions.log" in tip
+
+
+def test_the_service_files_line_reads_whole_for_one_and_many():
+    """Finding 203: «1 службових файлів». The line names the kind, then the count, so no plural
+    form is needed in any language."""
+    for lang in ("en", "uk", "pl", "de"):
+        i18n.set_language(lang)
+        try:
+            for n in (1, 2, 5):
+                line = i18n.t("gitSendHousekeepingLine").format(n=n)
+                assert f"({n})" in line, (lang, line)
+        finally:
+            i18n.set_language("en")
+    assert "gitSubHousekeeping" not in i18n.T["en"], "retired with 207: a service file is no warning"
 
 
 def test_a_gitignore_alone_is_no_unsaved_work(repo, host):
@@ -612,7 +632,7 @@ def test_the_status_is_whole_at_the_narrowest_column_in_every_language(repo, mon
     window._settings.setValue(font_looks.KEY, font_looks.TYPEWRITER)
     window._restyle()
     section = window._project_section
-    subs = ("gitSubUnsaved", "gitSubBehind", "gitSubOffline", "gitSubUnread", "gitSubHousekeeping", "gitSubDetached",
+    subs = ("gitSubUnsaved", "gitSubBehind", "gitSubOffline", "gitSubUnread", "gitSubDetached",
             "gitSubOk", "gitSubNoRemote")
     keys = ("gitChanges", "gitUnpushed", "gitBackup")
     try:

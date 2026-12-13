@@ -340,7 +340,7 @@ def test_the_dsp_header_names_the_configuration_in_the_processor(tmp_path, monke
     view = SimpleNamespace(version="v_006", state="applied", status_counts=(), preset="SQ")
     window._show_version(view, {"dsp_profile": {"vendor": "Audiotec", "name": "Helix"}})
     assert window._dsp_section.sub_text() == "SQ-2 · v_006"
-    assert not window._cfg_btn.isHidden(), "the save is offered on the per-project line"
+    assert window._cfg_btn.isVisible(), "the save is offered on the per-project line"
     # The window hands `compare_offer`'s labels to the pane (Task 32's review, Minor 1): the one
     # window build of a project with saved names, so the pin rides here.
     window._offer_compare(root, "SQ", {}, "v_006")
@@ -361,7 +361,7 @@ def test_the_dsp_header_names_the_configuration_in_the_processor(tmp_path, monke
     window._built_on = own
     window._show_version(view, {"dsp_profile": {"vendor": "Audiotec", "name": "Helix"}})
     assert window._dsp_section.sub_text() == "v_006", "the process's ledger named a slot the window's own does not"
-    assert window._cfg_btn.isHidden()
+    assert not window._cfg_btn.isVisible()
 
 
 def test_compare_offers_this_preset_first_then_the_others_on_the_old_layout(tmp_path):
@@ -563,10 +563,12 @@ def _pick(window, text_start):
     """Press the row of «Показати версію…» that reads `text_start`."""
     from autosound_tcc.ui.tcc import shown_version
 
-    menu = shown_version.picker_menu(window)
-    action = next(a for a in menu.actions() if a.text().startswith(text_start))
-    assert action.isEnabled(), f"{action.text()!r} can be picked"
-    action.trigger()
+    assert window._shown_pick.isVisible(), "«Показати версію…» is in the DSP menu"
+    popup = shown_version.VersionList(window)
+    row = next(i for i in range(popup.list.count()) if popup.list.item(i).text().startswith(text_start))
+    assert popup.offered_at(row), f"{popup.list.item(row).text()!r} can be picked"
+    popup.list.itemClicked.emit(popup.list.item(row))
+    popup.deleteLater()
 
 
 def test_any_version_can_be_shown_read_only_with_a_mark_and_one_way_back(tmp_path, monkeypatch):
@@ -579,8 +581,10 @@ def test_any_version_can_be_shown_read_only_with_a_mark_and_one_way_back(tmp_pat
     assert "0" in _shown_text(window) and "-4.5" not in _shown_text(window), "the tree shows v_001"
     assert not window._shown_mark.isHidden() and "v_001" in window._shown_mark.text()
     assert "not the current" in window._shown_mark.text().lower()
-    # The header's dot and version are HEAD's, and name what is looked at.
-    assert window._dsp_section.sub_text().startswith("v_003") and "v_001" in window._dsp_section.sub_text()
+    # The header names HEAD only; the grey strip says which version of which preset is on screen (206).
+    assert window._dsp_section.sub_text().startswith("v_003") and "v_001" not in window._dsp_section.sub_text()
+    assert not window._shown_row.isHidden() and "FULL · v_001" in window._shown_mark.text()
+    assert window._shown_back.text().startswith("←")
 
     window._shown_back.click()
     assert window._shown_mark.isHidden() and "-4.5" in _shown_text(window), "one way back to HEAD"
@@ -603,9 +607,15 @@ def _compare_row(window, version) -> str:
     return next(combo.itemText(i) for i in range(combo.count()) if combo.itemText(i).startswith(version))
 
 
-def _drawn_sub(window, width: int = 200) -> str:
-    """The DSP header's text as it is drawn: the window shown, the left column at `width` (200 is
-    its floor). A label never laid out holds its whole text at any width and proves nothing."""
+#: A column wide enough for any header text: what these tests read is the words, not whether they fit.
+#: Fitting at 260 is one test's, which skips where CI has no real font (Windows: every glyph a box).
+WIDE = 520
+
+
+def _drawn_sub(window, width: int = 260) -> str:
+    """The DSP header's text as it is drawn: the window shown, the left column at `width` (260 is
+    its width in a new window, 200 its floor). A label never laid out holds its whole text at any
+    width and proves nothing."""
     window.show()
     window._left.setFixedWidth(width)
     QApplication.processEvents()
@@ -633,7 +643,7 @@ def test_a_loaded_version_behind_head_is_said_dated_and_head_is_not_claimed(tmp_
     claim = _record_loaded(tmp_path, "FULL", "v_002", "SQ-2.pct6 loaded, read back on the screen")
     window._safe_load_project()
 
-    assert _drawn_sub(window) == "v_003 · in the DSP: v_002"
+    assert _drawn_sub(window, WIDE) == "v_003 · in the DSP: v_002"
     hover = window._dsp_section._dot.toolTip()
     assert "v_002" in hover and _dated(claim) in hover and "SQ-2.pct6 loaded, read back on the screen" in hover
     assert "in the processor" not in hover.lower(), "the slot's version is not what the DSP holds"
@@ -645,7 +655,7 @@ def test_with_no_loaded_the_header_says_it_is_not_known_and_no_row_claims_it(tmp
 
     i18n.set_language("en")
     window = _project_with_versions(tmp_path, monkeypatch)
-    assert _drawn_sub(window) == "v_003", "no claim, and HEAD is not one"
+    assert _drawn_sub(window, WIDE) == "v_003", "no claim, and HEAD is not one"
     hover = window._dsp_section._dot.toolTip()
     assert i18n.t("dspLoadedUnknown") in hover and "in the processor" not in hover.lower()
     assert all("in the DSP" not in _compare_row(window, v) for v in ("v_001", "v_002", "v_003"))
@@ -658,13 +668,15 @@ def test_loaded_on_head_is_said_in_the_header(tmp_path, monkeypatch):
     window = _project_with_versions(tmp_path, monkeypatch)
     _record_loaded(tmp_path, "FULL", "v_003", "attest")
     window._safe_load_project()
-    assert _drawn_sub(window) == "v_003 · in the DSP"
+    assert _drawn_sub(window, WIDE) == "v_003 · in the DSP"
     assert "attest" in window._dsp_section._dot.toolTip()
 
 
-def test_in_the_dsp_is_drawn_whole_at_the_column_s_floor_in_every_language_and_look(tmp_path, monkeypatch):
-    """In a shown window the sub label had 24 px and the text wanted 143: `v_…`. On its own line,
-    as the project's status (#235), the whole text fits the floor; the title and the button stay."""
+def test_in_the_dsp_is_drawn_whole_at_the_new_window_s_width_in_every_language_and_look(tmp_path, monkeypatch):
+    """In a shown window the sub label had 24 px and the text wanted 143: `v_…`. On its own line
+    (#235) it fit the column's floor. On one line with «DSP» and the `⋯` (finding 206, the Arbiter
+    2026-11-26) it is whole at the width a new window gives the column (260) and wherever the
+    typewriter look's floor is wider; narrower, it is cut and whole on hover. The title stays whole."""
     from autosound_tcc.ui.tcc import font_looks, i18n
     from tests.test_detail_pane import _no_real_font
 
@@ -684,7 +696,7 @@ def test_in_the_dsp_is_drawn_whole_at_the_column_s_floor_in_every_language_and_l
             for lang in ("en", "uk", "pl", "de"):
                 i18n.set_language(lang)
                 window._retranslate()
-                floor = max(200, font_looks.left_floor(window))
+                floor = max(260, font_looks.left_floor(window))
                 drawn = _drawn_sub(window, floor)
                 text = i18n.t("dspLoadedSubOther").format(head="v_003", version="v_002")
                 assert drawn == text, (look, lang, section._sub_label.width())
@@ -733,8 +745,9 @@ def test_a_version_looked_at_does_not_move_what_the_dsp_is_said_to_hold(tmp_path
     _pick(window, "v_001")
 
     assert window._view.version == "v_003", "the actors' view stays HEAD"
-    assert _drawn_sub(window).startswith("v_003 · in the DSP: v_002")
-    assert "v_001" in _drawn_sub(window, 520), "and what is looked at is named"
+    assert _drawn_sub(window, WIDE) == "v_003 · in the DSP: v_002"
+    assert "v_001" not in _drawn_sub(window, 520), "the header names HEAD only (206)"
+    assert "v_001" in window._shown_mark.text(), "the strip names what is looked at"
     assert "in the DSP" in _compare_row(window, "v_002") and "in the DSP" not in _compare_row(window, "v_001")
 
 
@@ -753,13 +766,13 @@ def test_nothing_acts_on_a_looked_at_version_as_head(tmp_path, monkeypatch):
     head_dot = _dot_of(window)
     _pick(window, "v_004")  # SQ's: another slot, so a reader of what is drawn would say SQ
 
-    assert window._shown_mark.text().startswith("Not the current one") and "SQ" in window._shown_mark.text()
+    assert window._shown_mark.text().startswith("On screen, not the current one") and "SQ" in window._shown_mark.text()
     assert window._view.version == "v_003", "the actors' view is HEAD"
     assert _dot_of(window) == head_dot and head_dot == "tl tl-done", "the header's dot is HEAD's"
     window._open_curves(["w-L_01 (sw)"])
     assert window._curve_dialog._delays_provider() == {"w-L": 4.5}, "the delay panel reads HEAD"
     window._curve_dialog.close()
-    assert window._cfg_btn.isHidden(), "«Збережено в DSP…» is not offered over an old version"
+    assert not window._cfg_btn.isVisible(), "«Збережено в DSP…» is not offered over an old version"
     assert published["preset"] == "FULL", "the session is told what HEAD is"
     window._publish_snapshot()
     assert published["preset"] == "FULL"
@@ -1080,10 +1093,10 @@ def test_a_looked_at_version_is_named_from_the_windows_own_ledger(tmp_path, monk
     assert shown_version._said(SimpleNamespace(_loaded_preset="FULL"), "v_001") == str(tmp_path)
 
 
-def test_the_strip_over_the_tree_keeps_its_buttons_whole_at_the_default_width():
+def test_the_grey_strip_keeps_its_button_whole_at_the_default_width():
     """#266 A2: looking at another slot, the mark's text wrapped to six lines and cut «Show
-    version…». Measured by the widgets' geometry: each button keeps its own width, the mark is one
-    line, and the whole text is on hover."""
+    version…». Finding 206: «Показати версію…» is in the DSP menu; the strip holds the words and,
+    under them, «← Назад до поточної», whole. Measured by the widgets' geometry."""
     from types import SimpleNamespace
 
     from PySide6.QtWidgets import QVBoxLayout, QWidget
@@ -1099,17 +1112,20 @@ def test_the_strip_over_the_tree_keeps_its_buttons_whole_at_the_default_width():
     column.addStretch()
     text = i18n.t("shownVersionMark").format(version="Daily drive with the rear fill off · v_004 · SQ-2")
     window._shown_mark.setText(text)
-    window._shown_back.setText(i18n.t("shownVersionBack"))
-    window._shown_pick.setText(i18n.t("shownVersionPick"))
+    window._shown_back.setText("← " + i18n.t("shownVersionBack"))
     strip.setVisible(True)
     host.resize(260, 200)
     host.show()
     QApplication.processEvents()
     try:
-        for button in (window._shown_back, window._shown_pick):
-            assert button.width() >= button.sizeHint().width(), (button.text(), button.width())
-        assert window._shown_mark.height() <= 2 * window._shown_mark.fontMetrics().height()
-        assert window._shown_mark.toolTip() == text, "the cut text is whole on hover"
-        assert window._shown_mark.text().startswith("Not the current one"), window._shown_mark.text()
+        back = window._shown_back
+        assert back.width() >= back.sizeHint().width(), (back.text(), back.width())
+        assert back.geometry().top() > window._shown_mark.geometry().bottom(), "under the words (206)"
+        assert "shown-back" in back.property("class"), "TCC's orange ring"
+        from tests.test_detail_pane import _no_real_font
+
+        if not _no_real_font(back.font()):  # a box per glyph is no font's width (Windows CI)
+            assert strip.minimumSizeHint().width() <= 260, "a long name wraps; it never sets the column's width"
+        assert window._shown_mark.text().startswith("On screen, not the current one"), window._shown_mark.text()
     finally:
         host.close()

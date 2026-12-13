@@ -11,6 +11,12 @@ through a language or theme change and through control mode, and through a watch
 nothing (a session rewriting `project.json`); a preset switch takes it back to HEAD, and so does a
 watcher's reload that found HEAD or the set of versions changed, which says so once. A version that
 cannot be read or drawn goes back to HEAD too, said. Out of `main_window.py`, which may not grow.
+
+Finding 206 (the Arbiter, 2026-11-26): «Показати версію…» is an item of the DSP header's `⋯` menu
+(`dsp_menu`), and its list is a box of a bounded height with an ordinary scrollbar — a menu of ~60
+versions ran past the screen and scrolled by its edge arrows. The header names the current version
+only; which version is on screen, and of which preset, is said on a grey strip under the header,
+with «← Назад до поточної» under it in orange. With the current one on screen there is no strip.
 """
 
 from __future__ import annotations
@@ -19,13 +25,15 @@ import functools
 from typing import Callable, Optional
 
 from PySide6.QtCore import QPoint, Qt
-from PySide6.QtWidgets import QHBoxLayout, QMenu, QPushButton, QVBoxLayout, QWidget
+from PySide6.QtGui import QGuiApplication
+from PySide6.QtWidgets import (
+    QAbstractItemView, QFrame, QLabel, QListWidget, QListWidgetItem, QPushButton, QSizePolicy, QVBoxLayout, QWidget,
+)
 
 from autosound_tcc.core import app_log
 from autosound_tcc.state import ledger_line
-from autosound_tcc.ui.tcc import dsp_check, i18n, window_folder
+from autosound_tcc.ui.tcc import dsp_check, dsp_menu, i18n, window_folder
 from autosound_tcc.ui.tcc.detail_pane import is_other_preset
-from autosound_tcc.ui.tcc.labels import ElidedLabel
 
 
 def key_of(window) -> Optional[str]:
@@ -47,6 +55,13 @@ def _said(window, key: str) -> str:
     of, version = _split(window, key)
     text = ledger_line.label(window_folder.state_root(window), version)
     return f"{text} · {of}" if is_other_preset(key) else text
+
+
+def _on_strip(window, key: str) -> str:
+    """The version on screen as the strip names it: its preset always, then the version — the
+    header «v_004 (показано v_004)» said whose v_004 only on the line below it (finding 206)."""
+    of, version = _split(window, key)
+    return f"{of} · {ledger_line.label(window_folder.state_root(window), version)}"
 
 
 def read(window, load: Callable, root, profile):
@@ -105,55 +120,73 @@ def offer_compare(window, load: Callable, root, preset: str, profile: dict,
 
 
 def sub(window, text: str) -> str:
-    """The header names HEAD; with a version looked at, it says which one is on screen too."""
-    key = key_of(window)
-    return i18n.t("shownVersionSub").format(head=text, shown=_split(window, key)[1]) if key else text
+    """The header names the current version only (finding 206): the one on screen is the strip's."""
+    return text
+
+
+#: The strip's back button: TCC's orange ring, and the strip's only control (finding 206).
+BACK_CLASS = "link-btn shown-back"
 
 
 def row(window) -> QWidget:
-    """The strip over the tree: the picker, and — while looking — the mark and the way back."""
-    widget = QWidget()
-    column = QVBoxLayout(widget)
-    column.setContentsMargins(12, 2, 8, 2)
-    column.setSpacing(2)
-    layout = QHBoxLayout()
-    layout.setSpacing(6)
-    # One line, cut to the room the buttons leave, the whole text on hover (#266 A2): a wrapping
-    # label took six lines at the default width and squeezed the buttons.
-    window._shown_mark = ElidedLabel("", min_width=24)
-    window._shown_mark.setProperty("class", "phead-sub open-q")
+    """The grey strip under the header line: which version is on screen, and of which preset, and
+    under it «← Назад до поточної». Shown only while a version other than the current is on screen."""
+    widget = QFrame()
+    widget.setProperty("class", "shown-strip")
+    widget.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
+    outer = QVBoxLayout(widget)
+    outer.setContentsMargins(10, 4, 10, 4)
+    outer.setSpacing(0)
+    box = QFrame()
+    box.setProperty("class", "shown-strip-box")
+    column = QVBoxLayout(box)
+    column.setContentsMargins(10, 8, 10, 8)
+    column.setSpacing(8)
+    # Wraps, at the column's width and never wider: a word-wrapping label's minimum is its longest
+    # word, and `Ignored` keeps a long preset name from setting the left column's width (tcc#235).
+    window._shown_mark = QLabel("")
+    window._shown_mark.setProperty("class", "shown-mark")
+    window._shown_mark.setWordWrap(True)
+    window._shown_mark.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
     window._shown_back = QPushButton("")
-    window._shown_back.setProperty("class", "link-btn")
+    window._shown_back.setProperty("class", BACK_CLASS)
     window._shown_back.setCursor(Qt.CursorShape.PointingHandCursor)
     window._shown_back.clicked.connect(lambda _c=False: back(window))
-    window._shown_pick = QPushButton("")
-    window._shown_pick.setProperty("class", "link-btn")
-    window._shown_pick.setCursor(Qt.CursorShape.PointingHandCursor)
-    window._shown_pick.clicked.connect(lambda _c=False: _open_picker(window))
-    # The mark on a line of its own, over the buttons: beside them it had no room left to say its
-    # first words, and those are the warning.
     column.addWidget(window._shown_mark)
-    layout.addWidget(window._shown_back)
-    layout.addStretch(1)
-    layout.addWidget(window._shown_pick)
-    column.addLayout(layout)
+    column.addWidget(window._shown_back, 0, Qt.AlignmentFlag.AlignLeft)
+    outer.addWidget(box)
     widget.setVisible(False)
     window._shown_row = widget
     return widget
 
 
+def pick_action(window):
+    """«Показати версію…», an item of the DSP menu (`dsp_menu`)."""
+    window._shown_pick = dsp_menu.action(window, i18n.t("shownVersionPick"))
+    window._shown_pick.triggered.connect(lambda _c=False: _open_picker(window))
+    window._shown_pick.setVisible(False)
+    return window._shown_pick
+
+
 def sync(window) -> None:
-    """The strip, from the key and the language of the moment."""
+    """The strip and the menu's item, from the key and the language of the moment."""
     if getattr(window, "_shown_row", None) is None:
         return
-    window._shown_row.setVisible(bool(window._has_project and getattr(window._view, "version", None)))
-    window._shown_pick.setText(i18n.t("shownVersionPick"))
-    window._shown_back.setText(i18n.t("shownVersionBack"))
+    has_version = bool(window._has_project and getattr(window._view, "version", None))
     key = key_of(window)
+    pick = getattr(window, "_shown_pick", None)
+    if pick is not None:
+        pick.setVisible(has_version)
+        pick.setText(i18n.t("shownVersionPick"))
+    if getattr(window, "_dsp_more", None) is not None:
+        dsp_menu.sync(window, has_version)
+    window._shown_row.setVisible(has_version and key is not None)
     window._shown_mark.setVisible(key is not None)
     window._shown_back.setVisible(key is not None)
-    window._shown_mark.setText(i18n.t("shownVersionMark").format(version=_said(window, key))
+    window._shown_back.setText("← " + i18n.t("shownVersionBack"))
+    window._shown_mark.setText(i18n.t("shownVersionMark").format(version=_on_strip(window, key))
                                if key else "")
+    window._shown_mark.setToolTip(window._shown_mark.text())
 
 
 def clear(window) -> None:
@@ -221,39 +254,96 @@ def reload_at_head(window, load: Callable[[], None]) -> None:
         version=getattr(window._view, "version", "") or ""), level="warn", dismissible=True)
 
 
-def picker_menu(window) -> QMenu:
-    """«Показати версію…», from `compare_offer`: every version of every slot; the current one and
-    the one already shown are greyed (the way back is the strip's button)."""
+#: The version list's height, at most, as a share of the screen it opens on (finding 206: a menu of
+#: every version of nine presets ran past the screen).
+LIST_SCREEN_SHARE = 0.5
+
+
+def picker_entries(window) -> list[tuple[str, Optional[str], bool]]:
+    """«Показати версію…»'s list, from `compare_offer`: `(text, key, offered)` for every version of
+    every slot, a slot's heading first (no key). The current one and the one already shown are not
+    offered (the way back is the strip's button)."""
     root = window_folder.state_root(window)
     preset = window._loaded_preset
     head = getattr(window._view, "file_version", None) or window._view.version
     offer = ledger_line.compare_offer(root, preset, head)
     shown = key_of(window)
-    menu = QMenu(window)
-
-    def add(text: str, key: Optional[str]) -> None:
-        action = menu.addAction(text)
-        action.setEnabled(key is not None and key != shown)
-        if key is not None and key != shown:
-            action.triggered.connect(lambda _c=False, k=key: show(window, k))
-
-    add(i18n.t("cmpOwnPreset").format(preset=preset), None)
+    entries: list[tuple[str, Optional[str], bool]] = [(i18n.t("cmpOwnPreset").format(preset=preset), None, False)]
     for version in offer.own:
         label = offer.labels.get(version, version)
         if version == head:
-            add(i18n.t("cmpCurrentVersion").format(version=label), None)
+            entries.append((i18n.t("cmpCurrentVersion").format(version=label), None, False))
         else:
-            add(label, version)
+            entries.append((label, version, version != shown))
     for other, items in offer.others:
-        menu.addSeparator()
-        add(i18n.t("cmpOtherPreset").format(preset=other), None)
+        entries.append((i18n.t("cmpOtherPreset").format(preset=other), None, False))
         for key, label in items:
-            add(label, key)
-    return menu
+            entries.append((label, key, key != shown))
+    return entries
+
+
+class VersionList(QFrame):
+    """The list of versions, as a popup: an ordinary list with an ordinary scrollbar, its height
+    bounded by `LIST_SCREEN_SHARE` of the screen; a click on an offered version shows it."""
+
+    def __init__(self, window) -> None:
+        super().__init__(window, Qt.WindowType.Popup)
+        self.setProperty("class", "panel version-list")
+        self._window = window
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(4, 4, 4, 4)
+        self.list = QListWidget()
+        self.list.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
+        self.list.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+        self.list.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.list.setVerticalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)
+        for text, key, offered in picker_entries(window):
+            item = QListWidgetItem(text)
+            item.setData(Qt.ItemDataRole.UserRole, key)
+            if key is None:
+                font = item.font()
+                font.setBold(True)
+                item.setFont(font)
+            if not offered:
+                item.setFlags(Qt.ItemFlag.NoItemFlags)
+            self.list.addItem(item)
+        self.list.itemClicked.connect(self._picked)
+        self.list.itemActivated.connect(self._picked)
+        layout.addWidget(self.list)
+
+    def bounded_height(self, screen_height: int) -> int:
+        rows = sum(self.list.sizeHintForRow(i) for i in range(self.list.count()))
+        frame = 2 * self.list.frameWidth() + 8
+        return max(80, min(rows + frame, int(screen_height * LIST_SCREEN_SHARE)))
+
+    def key_at(self, row: int) -> Optional[str]:
+        return self.list.item(row).data(Qt.ItemDataRole.UserRole)
+
+    def offered_at(self, row: int) -> bool:
+        return bool(self.list.item(row).flags() & Qt.ItemFlag.ItemIsEnabled)
+
+    def _picked(self, item: QListWidgetItem) -> None:
+        key = item.data(Qt.ItemDataRole.UserRole)
+        if key is None or not (item.flags() & Qt.ItemFlag.ItemIsEnabled):
+            return
+        self.close()
+        show(self._window, key)
 
 
 def _open_picker(window) -> None:
-    menu = picker_menu(window)
-    button = window._shown_pick
-    menu.exec(button.mapToGlobal(QPoint(0, button.height())))
-    menu.deleteLater()
+    popup = VersionList(window)
+    anchor = getattr(window, "_dsp_more", None)
+    where = anchor.mapToGlobal(QPoint(anchor.width(), anchor.height())) if anchor is not None else QPoint(0, 0)
+    screen = QGuiApplication.screenAt(where) or QGuiApplication.primaryScreen()
+    available = screen.availableGeometry() if screen is not None else None
+    height = popup.bounded_height(available.height() if available is not None else 800)
+    width = max(240, popup.list.sizeHintForColumn(0) + 40)
+    popup.resize(width, height)
+    left = where.x() - width
+    top = where.y()
+    if available is not None:
+        left = max(available.left(), min(left, available.right() - width))
+        top = max(available.top(), min(top, available.bottom() - height))
+    popup.move(left, top)
+    popup.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+    popup.show()

@@ -60,6 +60,22 @@ def slots(root) -> dict:
     return data if isinstance(data, dict) else {}
 
 
+def active_slot(root) -> Optional[str]:
+    """The registry's active slot, as the method's `Registry.get_active` reads it: `slots.json`'s
+    `active` on the new layout, `registry.json`'s on the old. None where none is set or the file
+    cannot be read now — the method then refuses no preset for it either."""
+    root = Path(root)
+    if is_project_line(root):
+        data = slots(root)
+    else:
+        try:
+            data = json.loads((root / "registry.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return None
+    active = data.get("active") if isinstance(data, dict) else None
+    return active if isinstance(active, str) and active else None
+
+
 def presets(root) -> list[str]:
     """The presets (slots) that hold a version, in name order — on either layout."""
     root = Path(root)

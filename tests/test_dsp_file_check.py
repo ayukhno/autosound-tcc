@@ -31,13 +31,17 @@ HELIX_BRAND = {"dsp_profile": {"vendor": "Helix", "name": "DSP Ultra S", "groups
 MOSCONI = {"dsp_profile": {"vendor": "Mosconi", "name": "PICO 6/8-2 DSP", "groups": []}}
 MOSCONI_OTHER = {"dsp_profile": {"vendor": "Mosconi", "name": "PICO 8 DSP", "groups": []}}
 OTHER = {"dsp_profile": {"vendor": "Musway", "name": "M6V4", "groups": []}}
+JL = {"dsp_profile": {"vendor": "JL Audio", "name": "VX700/5", "groups": []}}
 
 CONTRACT = vendor_loader._SUBMODULE_DIR / "rew_tool" / "CONTRACT.md"
 TESTDATA = vendor_loader._SUBMODULE_DIR / "rew_tool" / "testdata"
 AYA = TESTDATA / "helix-pct6" / "AYA.pct6"
 PR15 = TESTDATA / "mosconi-pr" / "example_pico682.PR15"
+#: The method's two JL Audio samples (v3.3.4, CC BY-SA 4.0): six presets each, so a name is asked.
+VX5 = TESTDATA / "jl-vx5proj" / "VX700-5-sample.vx5proj"
+VX5_TUN = TESTDATA / "jl-vx5proj" / "VX700-5-tun-native-distances.vx5proj"
 
-#: The method's v3.3.3 declaration (`knowledge/dsp/readers.json`, CONTRACT.md item 15), the base of
+#: The method's v3.3.4 declaration (`knowledge/dsp/readers.json`, CONTRACT.md item 15), the base of
 #: the copies the tests declare: held to the pin's own below, `about` aside.
 DECLARATION = {
     "contract": "readers.v1",
@@ -52,6 +56,10 @@ DECLARATION = {
          "verbs": ["compare-file", "attest --from-file", "propose --from-file"], "model_code": "extension",
          "models": [{"name": "Mosconi PICO 6/8-2 DSP", "code": "15", "checked_model": False}],
          "other_models": {"read": True, "checked_model": False, "channels_mapped": False}},
+        {"id": "jl_vx5proj", "family": "JL Audio", "module": "rew_tool/jl_vx5proj", "pattern": ".vx5proj",
+         "verbs": ["compare-file", "attest --from-file", "propose --from-file"], "model_code": "device_type",
+         "models": [{"name": "JL Audio VX700/5", "code": "vx_700_5", "checked_model": False}],
+         "other_models": {"read": False, "checked_model": False, "channels_mapped": False}},
     ],
 }
 
@@ -207,7 +215,7 @@ def test_a_declaration_that_cannot_be_looked_at_is_said_once(monkeypatch, tmp_pa
     assert len(said) == 1, said
 
 
-@pytest.mark.parametrize("profile", [HELIX, HELIX_BRAND, MOSCONI, MOSCONI_OTHER,
+@pytest.mark.parametrize("profile", [HELIX, HELIX_BRAND, MOSCONI, MOSCONI_OTHER, JL,
                                      {"dsp_profile": {"vendor": "Audiotec-Fischer", "name": "DSP Mini MK2"}},
                                      {"dsp_profile": {"vendor": "HelixDSP", "name": "Ultra"}}])
 def test_every_model_of_a_listed_family_has_its_reader(profile):
@@ -442,24 +450,51 @@ def _fake(monkeypatch, code=0, out=None, err="", seen=None):
 @pytest.mark.parametrize("profile", [HELIX, MOSCONI, MOSCONI_OTHER])
 def test_the_button_is_on_for_a_dsp_whose_file_the_method_reads(tmp_path, profile):
     host, check = _check(tmp_path, profile)
-    assert host._dsp_section.findChildren(type(check.button)).count(check.button) == 1, "in the DSP header"
-    assert not check.button.isHidden() and check.button.isEnabled()
-    assert check.button.text() == i18n.t("dspFileCheck")
+    assert check.button.isVisible() and check.button.isEnabled()
+    assert check.button.text() == i18n.t("dspFileCheck") and check.button.text().endswith("…")
 
 
 def test_the_button_is_off_for_any_other_dsp_and_its_hover_says_why(tmp_path):
     _host, check = _check(tmp_path, OTHER)
-    assert not check.button.isHidden() and not check.button.isEnabled()
+    assert check.button.isVisible() and not check.button.isEnabled()
     said = check.tip.text()
     assert "cannot read this DSP's saved file" in said and ".pct6" in said and ".PR<n>" in said
 
 
 def test_no_version_or_another_version_looked_at_hides_it(tmp_path):
     host, check = _check(tmp_path, HELIX, version=None)
-    assert check.button.isHidden()
+    assert not check.button.isVisible()
     host._shown_key = "v_002"
     check.sync(SimpleNamespace(version="v_003", file_version=None, preset="FULL"), HELIX)
-    assert check.button.isHidden()
+    assert not check.button.isVisible()
+
+
+def test_the_dsp_header_is_one_line_and_its_actions_are_one_menu(tmp_path):
+    """Finding 206 (the Arbiter 2026-11-26): `▾ DSP ● v_004 ⋯` on one line, and behind the `⋯`
+    «Перевірити налаштування…», «Показати версію…», then «Збережено в DSP…» after a separator,
+    every text whole. Nothing of the section's actions is left in its body."""
+    from autosound_tcc.ui.tcc import dsp_menu
+
+    _app()
+    i18n.set_language("en")
+    host = _Host(tmp_path)
+    host._open_save_config = lambda: None
+    check = dsp_file_check.header_buttons(host)
+    _KEEP.append((host, check))
+    head = host._dsp_section._head_layout
+    assert head.indexOf(host._dsp_more) == head.count() - 1, "the ⋯ at the header line's right end"
+    assert head.indexOf(host._dsp_section._sub_label) >= 0, "the version on the same line as «DSP»"
+    menu = host._dsp_menu.actions()
+    assert menu[0] is check.button and menu[1] is host._shown_pick
+    assert menu[2].isSeparator() and menu[3] is host._cfg_btn
+    assert host._dsp_section.body_layout().count() == 0, "no button line in the section's body"
+    check.sync(SimpleNamespace(version="v_003", file_version=None, preset="FULL"), HELIX)
+    host._shown_pick.setVisible(True)
+    host._cfg_btn.setVisible(True)
+    assert [a.text() for a in dsp_menu.offered(host)] == [
+        i18n.t("dspFileCheck"), i18n.t("shownVersionPick"), i18n.t("cfgButton")]
+    host._cfg_btn.setVisible(False)
+    assert dsp_menu.offered(host)[-1] is host._shown_pick, "no «Збережено в DSP…» where it is not offered"
 
 
 def test_a_reader_that_does_not_record_its_comparison_says_why_there_is_no_mark(tmp_path, monkeypatch):
@@ -1236,3 +1271,262 @@ def test_a_save_the_launcher_did_not_start_banks_nothing_and_keeps_nothing_runni
     assert "not one TCC runs" in dialog.saved_label.text()
     _settle()
     assert host.reloads == 0 and not dialog.save_button.isEnabled()
+
+
+# ---- the file's preset (#278, hub #352) ----------------------------------------------------------
+#
+# A `.vx5proj` holds up to six presets. The Arbiter (2026-12-08): the file's preset is always asked
+# for, never guessed and never taken from the file's "current" mark. The method refuses a file of
+# several with no name, exit 4, `error.kind: file_preset`, the names in `file_presets` (CONTRACT.md
+# items 13-14 at v3.3.4); TCC asks the person and runs again with `--file-preset NAME`.
+
+NAMES = ["Preset 1", "Preset 2", "Preset 3"]
+
+
+def _which_preset(names=NAMES, message="the file holds 3 presets: name the one to read"):
+    return _refusal("file_preset", message, file_presets=names,
+                    file={"name": "car.vx5proj", "md5": "cd" * 16, "saved": None, "pctool": None})
+
+
+def test_exit_4_is_the_file_s_preset_asked_for_with_the_names_the_file_holds():
+    answer = dsp_file.interpret(4, _which_preset(), "error: car.vx5proj: file_preset: …")
+    assert (answer.kind, answer.code, answer.error_kind) == ("refused", 4, "file_preset")
+    assert answer.file_presets == tuple(NAMES)
+    assert answer.rows == () and answer.warning
+
+
+@pytest.mark.parametrize("names", [None, "Preset 1", [1, 2], ["Preset 1", None]])
+def test_names_off_the_contract_are_no_list_to_pick_from(names):
+    answer = dsp_file.interpret(4, _which_preset(names=names), "")
+    assert answer.kind == "refused" and answer.file_presets == ()
+
+
+def test_the_comparison_names_the_file_s_preset_only_when_one_was_picked(monkeypatch, tmp_path):
+    seen = []
+    _fake(monkeypatch, seen=seen)
+    dsp_file.compare(tmp_path, "v_001", tmp_path / "car.vx5proj", "FULL")
+    dsp_file.compare(tmp_path, "v_001", tmp_path / "car.vx5proj", "FULL", file_preset="Preset 2")
+    assert "--file-preset" not in seen[0]
+    assert seen[1][-2:] == ["--file-preset", "Preset 2"]
+
+
+def test_the_save_names_the_file_s_preset_and_its_exit_4_banks_nothing(monkeypatch, tmp_path):
+    seen = []
+
+    def spawn(project, script, args, **kw):
+        seen.append(list(args))
+        return 4, "", "error: car.vx5proj: file_preset: the file holds 3 presets"
+
+    monkeypatch.setattr(method_cli, "spawn", spawn)
+    saved = dsp_file.propose(tmp_path, tmp_path / "car.vx5proj", "FULL", file_preset="Preset 2")
+    assert seen[0][-2:] == ["--file-preset", "Preset 2"]
+    assert (saved.kind, saved.code) == ("refused", 4)
+    assert not saved.may_have_written, "item 14: exit 4 banks nothing"
+    assert "file_preset" in saved.message
+
+
+@pytest.mark.parametrize("sample", [VX5, VX5_TUN], ids=["sample", "tun"])
+def test_the_real_method_asks_the_file_s_preset_and_reads_the_one_named(tmp_path, sample):
+    project, files = _real_project(tmp_path)
+    path = files / sample.name
+    shutil.copyfile(sample, path)
+    before = _folder_state(files)
+
+    asked = dsp_file.compare(project, "v_001", path, "FULL")
+    assert (asked.kind, asked.code, asked.error_kind) == ("refused", 4, "file_preset")
+    assert len(asked.file_presets) > 1 and asked.warning_uk
+
+    answer = dsp_file.compare(project, "v_001", path, "FULL", file_preset=asked.file_presets[0])
+    assert answer.kind == "compared", answer
+    assert answer.checked_model is False and answer.warning_uk and answer.rows
+    assert _folder_state(files) == before, "nothing beside the file, and the file as it was"
+
+
+def test_the_pin_declares_the_jl_reader_with_every_verb():
+    reader = dsp_file.reader_for(JL)
+    assert reader is not None and reader.matches("car.vx5proj") and not reader.matches("car.vx5")
+    assert all(reader.reads(verb) for verb in dsp_file.KNOWN_VERBS)
+
+
+def _two_answers(monkeypatch, first, second=None, seen=None):
+    """The method's answers in turn: the first run's, then every later run's."""
+    answers = [first, second if second is not None else _answer()]
+
+    def spawn(project, script, args, **kw):
+        if seen is not None:
+            seen.append(list(args))
+        return answers.pop(0) if len(answers) > 1 else answers[0]
+
+    monkeypatch.setattr(method_cli, "spawn", spawn)
+
+
+def _run_picked(check, path="/files/car.vx5proj"):
+    """A click's comparison, then the one the pick starts, each waited for."""
+    dialog = _run(check, path)
+    worker = check.running()
+    if worker is not None:
+        assert worker.wait(10000)
+    for _ in range(5):
+        QApplication.processEvents()
+    return check.dialog if check.dialog is not None else dialog
+
+
+def test_a_file_of_several_presets_asks_which_and_compares_the_one_picked(tmp_path, monkeypatch):
+    host, check = _check(tmp_path, JL)
+    seen, asked = [], []
+    _two_answers(monkeypatch, (4, _which_preset(), "error: file_preset"), (0, _answer(), ""), seen)
+
+    def ask(parent, file_name, names):
+        asked.append((file_name, list(names)))
+        return "Preset 2"
+
+    monkeypatch.setattr(dsp_file_check, "ask_file_preset", ask)
+    dialog = _run_picked(check)
+    assert asked == [("car.vx5proj", NAMES)], "the names as the method gave them, in its order"
+    assert len(seen) == 2 and "--file-preset" not in seen[0]
+    assert seen[1][-2:] == ["--file-preset", "Preset 2"]
+    assert dialog is not None and dialog.answer.kind == "compared"
+    assert "Preset 2" in dialog.meta_label.text(), "the dialog says which of the file's presets it read"
+
+
+def test_no_preset_picked_runs_nothing_more_and_opens_nothing(tmp_path, monkeypatch):
+    host, check = _check(tmp_path, JL)
+    seen = []
+    _two_answers(monkeypatch, (4, _which_preset(), ""), seen=seen)
+    monkeypatch.setattr(dsp_file_check, "ask_file_preset", lambda *a: None)
+    _run_picked(check)
+    assert len(seen) == 1
+    assert check.dialog is None
+    assert check.button.isEnabled(), "the button is offered again"
+
+
+def test_a_name_the_method_refuses_is_shown_as_its_refusal_never_asked_again(tmp_path, monkeypatch):
+    host, check = _check(tmp_path, JL)
+    seen, asked = [], []
+    _two_answers(monkeypatch, (4, _which_preset(), ""), (4, _which_preset(message="two presets share it"), ""), seen)
+    monkeypatch.setattr(dsp_file_check, "ask_file_preset", lambda *a: asked.append(a) or "Preset 1")
+    dialog = _run_picked(check)
+    assert len(asked) == 1 and len(seen) == 2, "one question per click: no loop"
+    assert dialog is not None and dialog.answer.kind == "refused"
+    assert "two presets share it" in dialog.refusal_label.text()
+
+
+def test_a_refusal_with_no_names_to_pick_from_is_shown_not_asked(tmp_path, monkeypatch):
+    host, check = _check(tmp_path, JL)
+    asked = []
+    _fake(monkeypatch, code=4, out=_which_preset(names=[]))
+    monkeypatch.setattr(dsp_file_check, "ask_file_preset", lambda *a: asked.append(a) or "x")
+    dialog = _run(check, "/files/car.vx5proj")
+    assert asked == [] and dialog is not None and dialog.answer.kind == "refused"
+    assert dialog.refusal_label.text()
+
+
+def test_the_save_banks_the_file_s_preset_the_comparison_read(tmp_path, monkeypatch):
+    host, check = _saving_check(tmp_path, JL)
+    path = _saved_file(tmp_path, "car.vx5proj")
+    calls = []
+    answers = [(4, _which_preset(), ""), (0, _differing(path), ""), (0, BANKED_OUT, "")]
+
+    def spawn(project, script, args, **kw):
+        calls.append(list(args))
+        return answers.pop(0)
+
+    monkeypatch.setattr(method_cli, "spawn", spawn)
+    monkeypatch.setattr(dsp_file_check, "ask_file_preset", lambda *a: "Preset 3")
+    dialog = _run_picked(check, str(path))
+    assert dialog.offers_save()
+    _save(check)
+    assert calls[-1][1:3] == ["propose", "--from-file"]
+    assert calls[-1][-2:] == ["--file-preset", "Preset 3"], "the same preset of the file as compared"
+
+
+def test_the_real_method_through_the_button_on_a_vx5proj(tmp_path, monkeypatch):
+    """No fake but the person's pick: the vendored method asks, the pick goes back to it."""
+    project, files = _real_project(tmp_path)
+    path = files / VX5.name
+    shutil.copyfile(VX5, path)
+    _app()
+    i18n.set_language("en")
+    host = _Host(project)
+    check = dsp_file_check.FileCheck(host)
+    _KEEP.append((host, check))
+    check.sync(SimpleNamespace(version="v_001", file_version=None, preset="FULL"), JL)
+    asked = []
+    monkeypatch.setattr(dsp_file_check, "ask_file_preset",
+                        lambda parent, name, names: asked.append(list(names)) or names[-1])
+    dialog = _run_picked(check, str(path))
+    assert asked and len(asked[0]) > 1
+    assert dialog.answer.kind == "compared" and dialog.table is not None
+    assert not dialog.risk_label.isHidden(), "the VX700/5 is no checked model"
+    assert asked[0][-1] in dialog.meta_label.text()
+
+
+# ---- finding 201: the save only on the DSP's active slot (#281) ---------------------------------
+
+
+def _activate(project: Path, active) -> None:
+    """`slots.json`'s active slot set to `active`, everything else as written."""
+    path = project / "state" / "slots.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    data["active"] = active
+    path.write_text(json.dumps(data), encoding="utf-8")
+
+
+def test_the_active_slot_is_read_on_both_layouts(tmp_path):
+    from autosound_tcc.state import ledger_line
+
+    assert dsp_file.active_slot(tmp_path) is None, "no journal: nothing known"
+    _head(tmp_path)
+    assert dsp_file.active_slot(tmp_path) is None, "a registry with no active slot"
+    _activate(tmp_path, "SQ")
+    assert dsp_file.active_slot(tmp_path) == "SQ"
+    old = tmp_path / "old" / "state"
+    (old / "FULL").mkdir(parents=True)
+    (old / "registry.json").write_text(json.dumps({"active": "FULL", "slots": {}}), encoding="utf-8")
+    assert ledger_line.active_slot(old) == "FULL", "the old layout's registry.json"
+    (old / "registry.json").write_text("{not json", encoding="utf-8")
+    assert ledger_line.active_slot(old) is None, "a file being rewritten says nothing"
+
+
+def test_the_real_method_refuses_a_save_on_a_slot_that_is_not_active(tmp_path):
+    """What the offer is held to: the vendored `propose --from-file` on a preset that is not the
+    registry's active slot refuses with SLOT MISMATCH and banks nothing (W-14's acceptance A1)."""
+    project, files = _real_project(tmp_path)
+    path = files / AYA.name
+    shutil.copyfile(AYA, path)
+    _activate(project, "SQ")
+    saved = dsp_file.propose(project, path, "FULL")
+    assert saved.kind == "refused" and "SLOT MISMATCH" in saved.message, saved
+    assert not (project / "state" / "versions" / "v_002.json").exists()
+
+
+@pytest.mark.parametrize("active, offered", [(None, True), ("FULL", True), ("SQ", False)],
+                         ids=["no-active-slot", "this-slot", "another-slot"])
+def test_the_save_is_offered_only_on_the_dsp_s_active_slot_and_says_why_elsewhere(
+        tmp_path, monkeypatch, active, offered):
+    path = _saved_file(tmp_path)
+    _method(monkeypatch, _differing(path))
+    _head(tmp_path)
+    _activate(tmp_path, active)
+    _host, check = _saving_check(tmp_path)
+    dialog = _run(check, str(path))
+    assert dialog.table is not None, "the comparison stays"
+    if offered:
+        assert dialog.save_button is not None and dialog.save_button.isEnabled()
+        assert dialog.off_slot_label.isHidden()
+    else:
+        assert dialog.save_button is None
+        said = dialog.off_slot_label.text()
+        assert not dialog.off_slot_label.isHidden()
+        assert said == i18n.t("dspFileSaveOffSlot").format(preset="FULL", active="SQ")
+        assert "allow_nonactive" not in said and "set-active" not in said, "a step a person can take"
+
+
+def test_the_off_slot_sentence_is_said_in_every_language():
+    for lang in ("en", "uk", "pl", "de"):
+        i18n.set_language(lang)
+        try:
+            said = i18n.t("dspFileSaveOffSlot").format(preset="FULL", active="SQ")
+            assert "FULL" in said and "SQ" in said and i18n.t("dspFileSave") in said, (lang, said)
+        finally:
+            i18n.set_language("en")
