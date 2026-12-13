@@ -607,6 +607,11 @@ def _compare_row(window, version) -> str:
     return next(combo.itemText(i) for i in range(combo.count()) if combo.itemText(i).startswith(version))
 
 
+#: A column wide enough for any header text: what these tests read is the words, not whether they fit.
+#: Fitting at 260 is one test's, which skips where CI has no real font (Windows: every glyph a box).
+WIDE = 520
+
+
 def _drawn_sub(window, width: int = 260) -> str:
     """The DSP header's text as it is drawn: the window shown, the left column at `width` (260 is
     its width in a new window, 200 its floor). A label never laid out holds its whole text at any
@@ -638,7 +643,7 @@ def test_a_loaded_version_behind_head_is_said_dated_and_head_is_not_claimed(tmp_
     claim = _record_loaded(tmp_path, "FULL", "v_002", "SQ-2.pct6 loaded, read back on the screen")
     window._safe_load_project()
 
-    assert _drawn_sub(window) == "v_003 · in the DSP: v_002"
+    assert _drawn_sub(window, WIDE) == "v_003 · in the DSP: v_002"
     hover = window._dsp_section._dot.toolTip()
     assert "v_002" in hover and _dated(claim) in hover and "SQ-2.pct6 loaded, read back on the screen" in hover
     assert "in the processor" not in hover.lower(), "the slot's version is not what the DSP holds"
@@ -650,7 +655,7 @@ def test_with_no_loaded_the_header_says_it_is_not_known_and_no_row_claims_it(tmp
 
     i18n.set_language("en")
     window = _project_with_versions(tmp_path, monkeypatch)
-    assert _drawn_sub(window) == "v_003", "no claim, and HEAD is not one"
+    assert _drawn_sub(window, WIDE) == "v_003", "no claim, and HEAD is not one"
     hover = window._dsp_section._dot.toolTip()
     assert i18n.t("dspLoadedUnknown") in hover and "in the processor" not in hover.lower()
     assert all("in the DSP" not in _compare_row(window, v) for v in ("v_001", "v_002", "v_003"))
@@ -663,7 +668,7 @@ def test_loaded_on_head_is_said_in_the_header(tmp_path, monkeypatch):
     window = _project_with_versions(tmp_path, monkeypatch)
     _record_loaded(tmp_path, "FULL", "v_003", "attest")
     window._safe_load_project()
-    assert _drawn_sub(window) == "v_003 · in the DSP"
+    assert _drawn_sub(window, WIDE) == "v_003 · in the DSP"
     assert "attest" in window._dsp_section._dot.toolTip()
 
 
@@ -740,7 +745,7 @@ def test_a_version_looked_at_does_not_move_what_the_dsp_is_said_to_hold(tmp_path
     _pick(window, "v_001")
 
     assert window._view.version == "v_003", "the actors' view stays HEAD"
-    assert _drawn_sub(window).startswith("v_003 · in the DSP: v_002")
+    assert _drawn_sub(window, WIDE) == "v_003 · in the DSP: v_002"
     assert "v_001" not in _drawn_sub(window, 520), "the header names HEAD only (206)"
     assert "v_001" in window._shown_mark.text(), "the strip names what is looked at"
     assert "in the DSP" in _compare_row(window, "v_002") and "in the DSP" not in _compare_row(window, "v_001")
@@ -1117,7 +1122,10 @@ def test_the_grey_strip_keeps_its_button_whole_at_the_default_width():
         assert back.width() >= back.sizeHint().width(), (back.text(), back.width())
         assert back.geometry().top() > window._shown_mark.geometry().bottom(), "under the words (206)"
         assert "shown-back" in back.property("class"), "TCC's orange ring"
-        assert strip.minimumSizeHint().width() <= 260, "a long name wraps; it never sets the column's width"
+        from tests.test_detail_pane import _no_real_font
+
+        if not _no_real_font(back.font()):  # a box per glyph is no font's width (Windows CI)
+            assert strip.minimumSizeHint().width() <= 260, "a long name wraps; it never sets the column's width"
         assert window._shown_mark.text().startswith("On screen, not the current one"), window._shown_mark.text()
     finally:
         host.close()
