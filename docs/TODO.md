@@ -2080,9 +2080,17 @@ non-audit items, TEST-FINDINGS 153–156) wait until the audit is done (the Arbi
   skill: TCC-054 (hub #269, the round's raw-title matching vs `name_key`). Resume:
   `hub/bin/role tcc --resume 530f0561-3f1c-4b26-a240-c7149565668c`.
 
+### F-114 — after v1.3.3: W-16 collection, the pool so far
+
+**Статус**: open · 2026-12-20, after v1.3.3: in the pool (`docs/TEST-FINDINGS.md`), findings 208–210 — 208 «Надіслати» does
+not work because something has to be pulled first (the Arbiter's live look; recorded, not looked into), 209 the current
+version's row in «Показати версію…» is bold like a preset's heading, 210 the new uk/pl/de strings of v1.3.3 were not run
+through the Advisor · still waiting from F-112: 204, 205 · the merged branch `wave-15` is still on GitHub (delete at
+will) · no background tasks · resume: `hub/bin/role tcc --resume 355d99b0-a789-4cd1-8aec-21b963517ac3`
+
 ### F-113 — W-15 collection: the pool so far
 
-**Статус**: open · 2026-11-26, his word: **206 and 207 go into the nearest patch, both already agreed** (at the milestone they get `ok` with no second review) · «добраніч»: W-15 is in collection (`WAVES.md` §1 step 1), the milestone opens on his «збір
+**Статус**: done v1.3.3 · **released 2026-12-20**: signed tag `v1.3.3` on `593ef748`, the GitHub release Latest, the milestone closed 5 of 5 · built in Duet on the branch `wave-15` (PR #282, merged `--ff-only`, its CI green on all three systems), reviewed here before the tag: the diff read, the changed files' tests on the Mac (676 passed), the Arbiter's look at the live window · paired with the method's v3.3.4 (`a0034c3`) · was: open · 2026-11-26, his word: **206 and 207 go into the nearest patch, both already agreed** (at the milestone they get `ok` with no second review) · «добраніч»: W-15 is in collection (`WAVES.md` §1 step 1), the milestone opens on his «збір
 закінчено» · in the pool (`docs/TEST-FINDINGS.md`): 206 the DSP section's header in one line `▾ DSP ● v_004 ⋯`, its three
 actions behind `⋯` (icon and «Збережено в DSP…» in the menu: his OK), messages on a grey strip, «Назад до поточної» an
 orange button on that strip (his OK), the version list height-limited; 207 the housekeeping files not shown in the GitHub

@@ -4285,3 +4285,27 @@ Would also retire finding 203 (the plural of «службових файлів»
 only those the block says backed up, «Незбережені зміни» reads «нема», and both hovers still name them as never sent
 (`github_view.py`). `gitSubHousekeeping` is retired; the send question's line reads «Службові файли (N) …», so 203 is
 closed with it.
+
+**Released in v1.3.3 (2026-12-20), seen on the Mac.** The Arbiter's look at the live window before the tag: 201, 202, 206
+and 207 are as fixed; 203 is closed with 207.
+
+## W-16 — collection (from 2026-12-20)
+
+### 208. «Надіслати» does not work: something has to be pulled first
+**What.** The Arbiter's look at the live window of v1.3.3, 2026-12-20: «Надіслати» in the project's GitHub block does not
+work, because something has to be pulled first. Recorded on his word, not fixed and not looked into. The diff of
+`wave-15` does not touch the send path, so it is not of v1.3.3's making.
+**Whose.** TCC. To the milestone.
+
+### 209. In «Показати версію…» the current version's row is bold, like a preset's heading
+**What.** The review of `wave-15`, 2026-12-20: `shown_version.VersionList` draws every row with no key in bold — the
+presets' headings and the current version («v_004 · 13.10 — зараз») alike, so the current version reads as a heading.
+**Weight.** Low: cosmetic.
+**Whose.** TCC. To the milestone.
+
+### 210. The new uk/pl/de strings of v1.3.3 were not run through the Advisor
+**What.** The review of `wave-15`, 2026-12-20: the strings added or reworded in v1.3.3 (`dspMoreActions`,
+`dspFileCheckFilePreset*`, `dspFileCheckRefusedFilePreset`, `dspFileSaveOffSlot`, `shownVersionMark`,
+`gitSendHousekeepingLine`) were translated in the build session, not by the Advisor. The Ukrainian ones read right.
+**Weight.** Low.
+**Whose.** TCC. To the milestone.
