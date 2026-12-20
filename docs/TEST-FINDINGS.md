@@ -4309,3 +4309,14 @@ presets' headings and the current version («v_004 · 13.10 — зараз») al
 `gitSendHousekeepingLine`) were translated in the build session, not by the Advisor. The Ukrainian ones read right.
 **Weight.** Low.
 **Whose.** TCC. To the milestone.
+**Done on `wave-16`, 2026-12-20 (the Arbiter's word: run them while Gemini is still there).** Nine keys in uk/pl/de through
+the Advisor (`ask --model gemini-3.8-flash-medium`, one package per language, the app's own terms as the glossary); ten
+strings changed (uk 2, pl 4, de 4), the rest kept as they were. Checked by script: placeholders and line breaks as in the
+English; the string and window tests green (598). Left open for the milestone: the Advisor would say «Hilfsdateien» for
+the German «Dienstdateien»; the app says «Dienstdateien» in three more strings, so the term is kept until all four move.
+
+**For the record, 2026-12-20, a local run on every preset file on the Mac** (71 `.pct6`, one `.PR15`, two `.vx5proj`, by md5):
+v1.3.3's `dsp_file.compare` against the AYA project's active slot gave 81 comparisons and 3 refusals (`container`: the
+acceptance's two mutated files and its broken one), no `failed`, no file and no journal touched; each `.vx5proj` asked
+for its preset (exit 4, six names) and read every one; the method's v3.3.3 and v3.3.4 answer the same on all 72 `.pct6`
+and `.PR15`.

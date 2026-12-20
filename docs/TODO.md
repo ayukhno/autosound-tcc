@@ -2085,8 +2085,8 @@ non-audit items, TEST-FINDINGS 153–156) wait until the audit is done (the Arbi
 **Статус**: open · 2026-12-20, after v1.3.3: in the pool (`docs/TEST-FINDINGS.md`), findings 208–210 — 208 «Надіслати» does
 not work because something has to be pulled first (the Arbiter's live look; recorded, not looked into), 209 the current
 version's row in «Показати версію…» is bold like a preset's heading, 210 the new uk/pl/de strings of v1.3.3 were not run
-through the Advisor · still waiting from F-112: 204, 205 · the merged branch `wave-15` is still on GitHub (delete at
-will) · no background tasks · resume: `hub/bin/role tcc --resume 355d99b0-a789-4cd1-8aec-21b963517ac3`
+through the Advisor — done on the branch `wave-16` (his word, 2026-12-20), not released · still waiting from F-112: 204, 205 · the merged branch `wave-15` is deleted here and still on GitHub (the guard refuses a remote
+delete from the session; the command is in `NIGHT_ISSUES.md`) · no background tasks · resume: `hub/bin/role tcc --resume 355d99b0-a789-4cd1-8aec-21b963517ac3`
 
 ### F-113 — W-15 collection: the pool so far
 
