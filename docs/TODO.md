@@ -2085,7 +2085,7 @@ non-audit items, TEST-FINDINGS 153–156) wait until the audit is done (the Arbi
 **Статус**: open · 2026-12-20, after v1.3.3: in the pool (`docs/TEST-FINDINGS.md`), findings 208–210 — 208 «Надіслати» does
 not work because something has to be pulled first (the Arbiter's live look; recorded, not looked into), 209 the current
 version's row in «Показати версію…» is bold like a preset's heading, 210 the new uk/pl/de strings of v1.3.3 were not run
-through the Advisor — done on the branch `wave-16` (his word, 2026-12-20), not released · still waiting from F-112: 204, 205 · the merged branch `wave-15` is deleted, here and on GitHub · no background tasks · resume: `hub/bin/role tcc --resume 355d99b0-a789-4cd1-8aec-21b963517ac3`
+through the Advisor — done on the branch `wave-16` (his word, 2026-12-20), not released · F-096 the car package is a candidate for this wave (his word, 2026-12-20) · still waiting from F-112: 204, 205 · the merged branch `wave-15` is deleted, here and on GitHub · no background tasks · resume: `hub/bin/role tcc --resume 355d99b0-a789-4cd1-8aec-21b963517ac3`
 
 ### F-113 — W-15 collection: the pool so far
 
@@ -2338,7 +2338,7 @@ restart button) · and N2 (#164, `ok`): TCC's suite on each skill candidate befo
 
 ### F-096 — the car package: bring it into the product, reviewed first (W-8)
 
-**Статус**: відкладено · out of W-11 (the Arbiter, 2026-10-21: the last wave before a freeze takes no new features); back only on his word · was: open · **W-11** (the Arbiter, 2026-10-14: after the audit's minimum, as decided 2026-10-06) · recorded 2026-10-06 in W-8's collection; **the Arbiter, 2026-10-06: W-8's findings collection waits until after the audit's changes**, so this is built last, on the structure those changes leave · the Arbiter tested the package of 2026-09-18 (`passat-b8-2026-car-2026-09-18.zip`) and says it belongs in the product; this replaces F-064's "closed on his command", which lives only on the local branch `car-package`
+**Статус**: open · 2026-12-20, the Arbiter's word: a candidate for the next wave — in W-16's pool, classified and sized at the milestone, built only on his `ok` there; the conditions below hold (not a plain merge), and the local branch `car-package` (never pushed) is the only copy of the work · was: відкладено · out of W-11 (the Arbiter, 2026-10-21: the last wave before a freeze takes no new features); back only on his word · was: open · **W-11** (the Arbiter, 2026-10-14: after the audit's minimum, as decided 2026-10-06) · recorded 2026-10-06 in W-8's collection; **the Arbiter, 2026-10-06: W-8's findings collection waits until after the audit's changes**, so this is built last, on the structure those changes leave · the Arbiter tested the package of 2026-09-18 (`passat-b8-2026-car-2026-09-18.zip`) and says it belongs in the product; this replaces F-064's "closed on his command", which lives only on the local branch `car-package`
 
 - When the package source lands (W-8's end-of-branch review, M5): the picker remembers a source that raised for the same path, so a package fixed and typed again is refused without being asked again — re-ask a failed path on Browse and on Create, or forget a failure after a while.
 
